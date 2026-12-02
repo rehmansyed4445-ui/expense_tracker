@@ -266,7 +266,7 @@ class NotificationService {
             'Tomorrow: ${u.title}',
             '$amount is due tomorrow.',
             _bills,
-            'bill:${u.id}',
+            'bill|${u.id}|${eve.toIso8601String()}|${u.title}',
           );
           ids.add(id);
         }
@@ -278,9 +278,8 @@ class NotificationService {
             'Due today: ${u.title}',
             '$amount falls due today.',
             _bills,
-            'bill:${u.id}',
+            'bill|${u.id}|${due.toIso8601String()}|${u.title}',
           );
-          ids.add(id);
         }
       }
 
@@ -296,9 +295,8 @@ class NotificationService {
           'Scheduled: ${r.title}',
           '$sign ${formatRupees(r.amountPaise / 100)} posts automatically today.',
           _rules,
-          'rule:${r.id}',
+          'rule|${r.id}|${at.toIso8601String()}|${r.title}',
         );
-        ids.add(id);
       }
 
       await _saveManaged(ids);

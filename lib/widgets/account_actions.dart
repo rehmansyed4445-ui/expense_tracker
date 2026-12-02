@@ -2,8 +2,21 @@ import 'package:flutter/material.dart';
 import '../models/account.dart';
 import '../state/expense_store.dart';
 import '../utils/format.dart';
+import 'account_style_picker.dart';
 import 'app_sheet.dart';
 import 'app_surfaces.dart';
+
+/// Style keys understood by [AccountAvatar].
+const kAccountStyles = <String>[
+  'bank',
+  'cash',
+  'card',
+  'wallet',
+  'savings',
+  'upi',
+  'credit',
+  'coins',
+];
 
 Future<void> openAccountActions(
   BuildContext context,
@@ -92,6 +105,26 @@ class _AccountActions extends StatelessWidget {
       }
     }
     controller.dispose();
+  }
+
+  Future<void> _restyle(BuildContext sheet) async {
+    _close(sheet);
+    await Future.delayed(const Duration(milliseconds: 220));
+    if (!hostContext.mounted) return;
+
+    final picked = await showAppSheet<String>(
+      context: hostContext,
+      builder: (_) => _StyleSheet(account: account),
+    );
+
+    if (picked != null && picked != account.styleKey) {
+      await store.patchAccount(account.id, styleKey: picked);
+      if (hostContext.mounted) {
+        ScaffoldMessenger.of(
+          hostContext,
+        ).showSnackBar(const SnackBar(content: Text('Account icon updated')));
+      }
+    }
   }
 
   Future<void> _delete(BuildContext sheet) async {
@@ -194,6 +227,7 @@ class _AccountActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
     final entries = store.monthTransactions
         .where((t) => t.accountId == account.id || t.toAccountId == account.id)
         .toList();
@@ -210,6 +244,18 @@ class _AccountActions extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Center(
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: s.surfaceContainerLowest,
+                shape: BoxShape.circle,
+                border: Border.all(color: s.outlineVariant),
+              ),
+              child: AccountAvatar(styleKey: account.styleKey, radius: 30),
+            ),
+          ),
+          const SizedBox(height: 18),
           _Row(
             icon: Icons.filter_alt_outlined,
             title: 'View transactions',
@@ -218,6 +264,12 @@ class _AccountActions extends StatelessWidget {
               store.selectAccount(account.id);
               _close(context);
             },
+          ),
+          _Row(
+            icon: Icons.palette_outlined,
+            title: 'Change icon',
+            subtitle: 'Pick a different look for this account',
+            onTap: () => _restyle(context),
           ),
           _Row(
             icon: Icons.drive_file_rename_outline_rounded,
@@ -232,12 +284,56 @@ class _AccountActions extends StatelessWidget {
             danger: true,
             onTap: () => _delete(context),
           ),
-          const SizedBox(height: 6),
-          const SheetNote(
-            icon: Icons.tips_and_updates_outlined,
-            text:
-                'Long-press any account chip in the switcher to open this panel again.',
-          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StyleSheet extends StatelessWidget {
+  const _StyleSheet({required this.account});
+  final Account account;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return AppSheet(
+      title: 'Account icon',
+      subtitle: 'Choose how “${account.name}” appears in the switcher',
+      icon: Icons.palette_outlined,
+      body: GridView.count(
+        crossAxisCount: 4,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        children: [
+          for (final key in kAccountStyles)
+            Builder(
+              builder: (c) {
+                final on = key == account.styleKey;
+                return Material(
+                  color: on ? s.primaryContainer : s.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => Navigator.of(c).pop(key),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: on ? s.primary : s.outlineVariant,
+                          width: on ? 1.6 : 1,
+                        ),
+                      ),
+                      child: Center(
+                        child: AccountAvatar(styleKey: key, radius: 22),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );

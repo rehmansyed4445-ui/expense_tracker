@@ -46,3 +46,18 @@ app.*.map.json
 /android/app/build/
 
 COMMIT_MSG.txt
+
+# Signing material — never commit
+*.jks
+*.keystore
+android/key.properties
+
+# Local commit-message scratch files
+COMMIT_MSG.txt
+*.commitmsg
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

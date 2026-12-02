@@ -8,14 +8,13 @@ import 'app_surfaces.dart';
 Future<void> showBudgetSheet(BuildContext context, ExpenseStore store) {
   return showAppSheet<void>(
     context: context,
-    builder: (_) => _BudgetSheet(store: store, hostContext: context),
+    builder: (_) => _BudgetSheet(store: store),
   );
 }
 
 class _BudgetSheet extends StatelessWidget {
-  const _BudgetSheet({required this.store, required this.hostContext});
+  const _BudgetSheet({required this.store});
   final ExpenseStore store;
-  final BuildContext hostContext;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +32,14 @@ class _BudgetSheet extends StatelessWidget {
         }
 
         final totalLimit = limits.values.fold<int>(0, (a, b) => a + b);
-        final totalSpent = spent.values.fold<int>(0, (a, b) => a + b);
+        // Only spending in categories that actually have a budget.
+        final plannedSpent = limits.keys.fold<int>(
+          0,
+          (a, k) => a + (spent[k] ?? 0),
+        );
+        final unplanned = spent.entries
+            .where((e) => !limits.containsKey(e.key))
+            .fold<int>(0, (a, e) => a + e.value);
         final over = limits.entries
             .where((e) => (spent[e.key] ?? 0) > e.value)
             .length;
@@ -54,41 +60,25 @@ class _BudgetSheet extends StatelessWidget {
                   border: Border.all(color: s.outlineVariant),
                 ),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'SPENT OF PLANNED',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 1.1,
-                                  color: s.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                totalLimit == 0
-                                    ? formatRupees(totalSpent / 100)
-                                    : '${formatRupees(totalSpent / 100)} / ${formatRupees(totalLimit / 100)}',
-                                style: TextStyle(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: -0.5,
-                                  color: s.onSurface,
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            'SPENT IN BUDGETED CATEGORIES',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.0,
+                              color: s.onSurfaceVariant,
+                            ),
                           ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 7,
+                            horizontal: 10,
+                            vertical: 6,
                           ),
                           decoration: BoxDecoration(
                             color: over > 0
@@ -99,7 +89,7 @@ class _BudgetSheet extends StatelessWidget {
                           child: Text(
                             over > 0 ? '$over over' : 'On track',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w700,
                               color: over > 0
                                   ? s.onErrorContainer
@@ -109,11 +99,53 @@ class _BudgetSheet extends StatelessWidget {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 8),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        totalLimit == 0
+                            ? 'No limits set yet'
+                            : '${formatRupees(plannedSpent / 100)}  of  ${formatRupees(totalLimit / 100)}',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.5,
+                          color: s.onSurface,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
                     if (totalLimit > 0) ...[
-                      const SizedBox(height: 13),
+                      const SizedBox(height: 12),
                       _Bar(
-                        ratio: totalSpent / totalLimit,
-                        tint: totalSpent > totalLimit ? s.error : s.primary,
+                        ratio: plannedSpent / totalLimit,
+                        tint: plannedSpent > totalLimit ? s.error : s.primary,
+                      ),
+                    ],
+                    if (unplanned > 0) ...[
+                      const SizedBox(height: 12),
+                      Container(height: 1, color: s.outlineVariant),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 15,
+                            color: s.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${formatRupees(unplanned / 100)} spent in categories without a budget — not counted above.',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                height: 1.35,
+                                color: s.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ],
@@ -184,7 +216,7 @@ class _BudgetSheet extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final v in [500, 1000, 2500, 5000, 10000, 25000])
+                    for (final v in [500, 1000, 2500, 5000, 8000, 10000, 25000])
                       ActionChip(
                         label: Text(formatRupees(v.toDouble())),
                         onPressed: () {
@@ -195,31 +227,11 @@ class _BudgetSheet extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(13),
-                  decoration: BoxDecoration(
-                    color: s.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(13),
-                    border: Border.all(color: s.outlineVariant),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(c.icon, size: 17, color: s.onSurfaceVariant),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          picked == null || picked! <= 0
-                              ? 'No limit — this category stays unplanned.'
-                              : 'You will see progress against ${formatRupees(picked! / 100)} every month.',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            height: 1.4,
-                            color: s.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                SheetNote(
+                  icon: c.icon,
+                  text: picked == null || picked! <= 0
+                      ? 'No limit — this category stays unplanned.'
+                      : 'Only ${c.label} spending counts against ${formatRupees(picked! / 100)}.',
                 ),
               ],
             ),
@@ -275,6 +287,7 @@ class _BudgetRow extends StatelessWidget {
     final has = limit != null && limit! > 0;
     final ratio = has ? spent / limit! : 0.0;
     final over = has && spent > limit!;
+    final left = has ? limit! - spent : 0;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -326,10 +339,13 @@ class _BudgetRow extends StatelessWidget {
                           Text(
                             has
                                 ? '${formatRupees(spent / 100)} of ${formatRupees(limit! / 100)}'
-                                : '${formatRupees(spent / 100)} spent · no limit',
+                                : '${formatRupees(spent / 100)} spent · tap to set a limit',
                             style: TextStyle(
                               fontSize: 11.5,
                               color: s.onSurfaceVariant,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],
@@ -337,10 +353,12 @@ class _BudgetRow extends StatelessWidget {
                     ),
                     Text(
                       has
-                          ? '${(ratio * 100).clamp(0, 999).toStringAsFixed(0)}%'
+                          ? (over
+                                ? '${formatRupees(-left / 100)} over'
+                                : '${formatRupees(left / 100)} left')
                           : 'Set',
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: over ? s.error : s.primary,
                       ),

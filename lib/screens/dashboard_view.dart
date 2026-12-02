@@ -22,8 +22,8 @@ class DashboardView extends StatefulWidget {
 class _DashboardViewState extends State<DashboardView> {
   final _ctrl = ScrollController();
   bool _railOpen = true;
-  bool _pinned = false;
-  bool _scrolled = false;
+  bool _manual = false;
+  double _last = 0;
 
   @override
   void initState() {
@@ -41,29 +41,33 @@ class _DashboardViewState extends State<DashboardView> {
   void _onScroll() {
     if (!_ctrl.hasClients) return;
     final o = _ctrl.offset;
-    final isScrolled = o > 4;
+    final delta = o - _last;
+    _last = o;
 
-    if (isScrolled != _scrolled) {
-      setState(() => _scrolled = isScrolled);
+    if (_manual) return;
+
+    // At the very top the rail always returns.
+    if (o <= 8) {
+      if (!_railOpen) setState(() => _railOpen = true);
+      return;
     }
-
-    if (_railOpen && o > 28) {
-      setState(() {
-        _railOpen = false;
-        _pinned = true;
-      });
-    } else if (!_railOpen && o < 4 && _pinned) {
-      setState(() {
-        _railOpen = true;
-        _pinned = false;
-      });
+    // Only a deliberate upward swipe past the threshold collapses it.
+    if (_railOpen && o > 72 && delta > 0) {
+      setState(() => _railOpen = false);
+    }
+    // A clear downward swipe brings it back without needing to reach top.
+    else if (!_railOpen && delta < -12 && o < 220) {
+      setState(() => _railOpen = true);
     }
   }
 
   void _toggleRail() {
     setState(() {
       _railOpen = !_railOpen;
-      _pinned = !_railOpen;
+      _manual = true;
+    });
+    Future.delayed(const Duration(milliseconds: 1200), () {
+      if (mounted) _manual = false;
     });
   }
 
@@ -83,61 +87,35 @@ class _DashboardViewState extends State<DashboardView> {
             SizedBox(height: topInset),
             HomeTopBar(store: store),
             BalancePlate(store: store),
-
-            // Smooth vertical collapse for AccountRail
             ClipRect(
               child: AnimatedAlign(
-                duration: const Duration(milliseconds: 260),
+                duration: const Duration(milliseconds: 240),
                 curve: Curves.easeOutCubic,
                 alignment: Alignment.topCenter,
                 heightFactor: _railOpen ? 1.0 : 0.0,
                 child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 200),
+                  duration: const Duration(milliseconds: 180),
                   opacity: _railOpen ? 1.0 : 0.0,
                   child: AccountRail(store: store),
                 ),
               ),
             ),
-
-            // Month switcher tightens smoothly when rail collapses
             AnimatedPadding(
-              duration: const Duration(milliseconds: 260),
+              duration: const Duration(milliseconds: 240),
               curve: Curves.easeOutCubic,
               padding: EdgeInsets.fromLTRB(16, _railOpen ? 8 : 2, 16, 0),
               child: MonthBar(store: store, compact: !_railOpen),
             ),
-
-            // Transactions section header + quick Reports trigger
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TransactionsHeader(
-                      store: store,
-                      count: txs.length,
-                      railOpen: _railOpen,
-                      onToggleRail: _toggleRail,
-                    ),
-                  ),
-                  if (txs.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    _InsightsPill(onTap: widget.onOpenReports),
-                  ],
-                ],
+              child: TransactionsHeader(
+                store: store,
+                count: txs.length,
+                railOpen: _railOpen,
+                onToggleRail: _toggleRail,
               ),
             ),
-
-            // Hairline divider appears only when list is scrolled
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              height: 1,
-              color: _scrolled
-                  ? s.outlineVariant.withValues(alpha: 0.85)
-                  : Colors.transparent,
-            ),
-
-            // Scrollable transaction feed / empty state
+            Container(height: 1, color: s.outlineVariant),
             Expanded(
               child: AppScroll(
                 controller: _ctrl,
@@ -145,7 +123,7 @@ class _DashboardViewState extends State<DashboardView> {
                     ? ListView(
                         controller: _ctrl,
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 140),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 150),
                         children: [
                           store.hasAccounts
                               ? const AppEmpty(
@@ -160,7 +138,7 @@ class _DashboardViewState extends State<DashboardView> {
                     : ListView.builder(
                         controller: _ctrl,
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 140),
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 150),
                         itemCount: txs.length,
                         itemBuilder: (context, i) {
                           final tx = txs[i];
@@ -179,47 +157,6 @@ class _DashboardViewState extends State<DashboardView> {
           ],
         );
       },
-    );
-  }
-}
-
-class _InsightsPill extends StatelessWidget {
-  const _InsightsPill({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
-    return Material(
-      color: s.primary.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Container(
-          height: 32,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: s.primary.withValues(alpha: 0.22)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.pie_chart_outline_rounded, size: 14, color: s.primary),
-              const SizedBox(width: 4),
-              Text(
-                'Insights',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: s.primary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
