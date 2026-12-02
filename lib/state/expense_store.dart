@@ -9,6 +9,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/backup_service.dart';
 import '../services/cloud_service.dart';
 
+import 'dart:convert';
+import '../models/recurring.dart';
+
+import '../services/rules_sync.dart';
+
 class DayTotal {
   const DayTotal(this.day, this.expensePaise);
   final DateTime day;
@@ -75,11 +80,288 @@ class ExpenseStore extends ChangeNotifier {
   /// Whether this device holds any data at all.
   bool get hasAnyData => _hasLocalData;
 
+  // ---------- Account & budget management ----------
+
+  /// Local edits not yet pushed to the cloud.
+  bool get hasPendingChanges => _dirty;
+
+  Map<String, int> get budgetLimits => Map.unmodifiable(_budgets);
+
+  /// Every transaction, not just the visible month. Used by backup export.
+  List<Transaction> get allTransactions => List.unmodifiable(_all);
+
+  /// Replaces the whole rule set — used when restoring a backup file.
+  Future<void> replaceRecurring(List<RecurringRule> rules) async {
+    _recurring = List.of(rules);
+    await _persistRecurring();
+    notifyListeners();
+  }
+
+  Future<void> _writeAll() async {
+    await _storage.replaceAllData(
+      accounts: _accounts,
+      transactions: _all,
+      upcoming: _upcoming,
+      budgets: _budgets,
+    );
+  }
+
+  Future<void> putBudget(String key, int paise) async {
+    _budgets = Map.of(_budgets)..[key] = paise;
+    await _writeAll();
+    _markDirty();
+    notifyListeners();
+  }
+
+  Future<void> dropBudget(String key) async {
+    _budgets = Map.of(_budgets)..remove(key);
+    await _writeAll();
+    _markDirty();
+    notifyListeners();
+  }
+
+  Future<void> patchAccount(String id, {String? name, String? styleKey}) async {
+    final i = _accounts.indexWhere((a) => a.id == id);
+    if (i < 0) return;
+    final j = Map<String, dynamic>.from(_accounts[i].toJson());
+    if (name != null) j['name'] = name;
+    if (styleKey != null) j['styleKey'] = styleKey;
+    _accounts = List.of(_accounts)..[i] = Account.fromJson(j);
+    await _writeAll();
+    _markDirty();
+    notifyListeners();
+  }
+
+  /// Removes an account with everything attached, returning an undo token.
+  Future<RemovedAccount?> purgeAccount(String id) async {
+    final acc = _accountById(id);
+    if (acc == null) return null;
+
+    final txs = _all
+        .where((t) => t.accountId == id || t.toAccountId == id)
+        .toList();
+    final ups = _upcoming.where((u) => u.accountId == id).toList();
+    final token = RemovedAccount(
+      account: acc,
+      transactions: txs,
+      upcoming: ups,
+    );
+
+    _accounts = _accounts.where((a) => a.id != id).toList();
+    _all = _all.where((t) => t.accountId != id && t.toAccountId != id).toList();
+    _upcoming = _upcoming.where((u) => u.accountId != id).toList();
+    if (_selectedAccountId == id) _selectedAccountId = null;
+    _sortNewestFirst();
+
+    await _writeAll();
+    _markDirty();
+    notifyListeners();
+    return token;
+  }
+
+  Future<void> unpurgeAccount(RemovedAccount r) async {
+    _accounts = [..._accounts, r.account];
+    _all = [..._all, ...r.transactions];
+    _upcoming = [..._upcoming, ...r.upcoming];
+    _sortNewestFirst();
+    await _writeAll();
+    _markDirty();
+    notifyListeners();
+  }
+
+  // ---------- Recurring rules ----------
+  static const _kRecurring = 'recurring_rules';
+  List<RecurringRule> _recurring = [];
+
+  List<RecurringRule> get recurring => List.unmodifiable(_recurring);
+
+  List<RecurringRule> get activeRecurring =>
+      _recurring.where((r) => !r.paused && !r.isFinished).toList();
+
+  Future<void> loadRecurring() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_kRecurring);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final list = jsonDecode(raw) as List;
+      _recurring = [
+        for (final e in list)
+          RecurringRule.fromJson(Map<String, dynamic>.from(e as Map)),
+      ];
+    } catch (e) {
+      debugPrint('Recurring load failed: $e');
+      _recurring = [];
+    }
+  }
+
+  Future<void> _persistRecurring() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _kRecurring,
+      jsonEncode(_recurring.map((r) => r.toJson()).toList()),
+    );
+    _markDirty();
+  }
+
+  Future<void> addRecurring(RecurringRule rule) async {
+    _recurring = [..._recurring, rule];
+    await _persistRecurring();
+    await materializeRecurring();
+    notifyListeners();
+  }
+
+  Future<void> updateRecurring(RecurringRule rule) async {
+    _recurring = [for (final r in _recurring) r.id == rule.id ? rule : r];
+    await _persistRecurring();
+    await materializeRecurring();
+    notifyListeners();
+  }
+
+  Future<void> toggleRecurringPaused(String id) async {
+    _recurring = [
+      for (final r in _recurring)
+        r.id == id ? r.copyWith(paused: !r.paused) : r,
+    ];
+    await _persistRecurring();
+    await materializeRecurring();
+    notifyListeners();
+  }
+
+  /// Removes the rule. Already-posted transactions stay (real history).
+  int postedCountFor(String ruleId) =>
+      _all.where((t) => t.id.startsWith('$ruleId#')).length;
+
+  Future<void> clearRecurring() async {
+    if (_recurring.isEmpty) return;
+    _recurring = [];
+    await _persistRecurring();
+    notifyListeners();
+  }
+
+  /// Removes the rule and, by default, every entry it generated.
+  Future<RemovedRule?> purgeRecurring(
+    String id, {
+    bool withPosted = true,
+  }) async {
+    final i = _recurring.indexWhere((r) => r.id == id);
+    if (i < 0) return null;
+    final rule = _recurring[i];
+
+    final posted = withPosted
+        ? _all.where((t) => t.id.startsWith('$id#')).toList()
+        : <Transaction>[];
+
+    _recurring = List.of(_recurring)..removeAt(i);
+    if (posted.isNotEmpty) {
+      final ids = posted.map((t) => t.id).toSet();
+      _all = _all.where((t) => !ids.contains(t.id)).toList();
+      _sortNewestFirst();
+      await _writeAll();
+    }
+    await _persistRecurring();
+    notifyListeners();
+    return RemovedRule(rule: rule, posted: posted);
+  }
+
+  Future<void> unpurgeRecurring(RemovedRule r) async {
+    _recurring = [..._recurring, r.rule];
+    if (r.posted.isNotEmpty) {
+      _all = [..._all, ...r.posted];
+      _sortNewestFirst();
+      await _writeAll();
+    }
+    await _persistRecurring();
+    notifyListeners();
+  }
+
+  Future<void> removeRecurring(String id) async {
+    await purgeRecurring(id, withPosted: true);
+  }
+
+  /// Posts every due occurrence, including missed ones while the app was closed.
+  /// Safe to call repeatedly: IDs are deterministic.
+  Future<int> materializeRecurring() async {
+    if (_recurring.isEmpty) return 0;
+
+    final now = DateTime.now();
+    final cutoff = DateTime(now.year, now.month, now.day);
+    final existing = _all.map((t) => t.id).toSet();
+    final posted = <Transaction>[];
+    final next = <RecurringRule>[];
+    var rulesChanged = false;
+
+    for (final r in _recurring) {
+      if (r.paused || _accountById(r.accountId) == null) {
+        next.add(r);
+        continue;
+      }
+
+      var index = r.lastIndex + 1;
+      var guard = 0;
+
+      while (guard < 366) {
+        final due = r.occurrenceAt(index);
+        if (due.isAfter(cutoff)) break;
+        final e = r.endDate;
+        if (e != null && due.isAfter(DateTime(e.year, e.month, e.day))) {
+          break;
+        }
+
+        final txId = r.transactionIdFor(index);
+        if (!existing.contains(txId)) {
+          posted.add(
+            Transaction(
+              id: txId,
+              title: r.title,
+              amountPaise: r.amountPaise,
+              type: r.type,
+              category: r.category,
+              customLabel: r.customLabel,
+              date: due,
+              accountId: r.accountId,
+            ),
+          );
+          existing.add(txId);
+        }
+        index++;
+        guard++;
+      }
+
+      final newIndex = index - 1;
+      if (newIndex != r.lastIndex) {
+        next.add(r.copyWith(lastIndex: newIndex));
+        rulesChanged = true;
+      } else {
+        next.add(r);
+      }
+    }
+
+    if (posted.isNotEmpty) {
+      _all = [..._all, ...posted];
+      _sortNewestFirst();
+      await _persistTransactions();
+    }
+    if (rulesChanged) {
+      _recurring = next;
+      await _persistRecurring();
+    }
+    if (posted.isNotEmpty || rulesChanged) {
+      notifyListeners();
+      debugPrint('Recurring: posted ${posted.length} transaction(s)');
+    }
+    return posted.length;
+  }
+
   void attachCloud(CloudService cloud) => _cloud = cloud;
+
+  RulesSync? _rulesCloud;
+
+  void attachRules(RulesSync sync) => _rulesCloud = sync;
 
   void detachCloud() {
     _syncTimer?.cancel();
     _cloud = null;
+    _rulesCloud = null;
   }
 
   /// Call once from main() right after load().
@@ -96,6 +378,7 @@ class ExpenseStore extends ChangeNotifier {
     ..._upcoming.map((u) => u.id),
     ..._accounts.map((a) => a.id),
     ..._budgets.keys.map((k) => 'budget:$k'),
+    ..._recurring.map((r) => 'recur:${r.id}'),
   };
 
   Future<void> _persistTombstones() async {
@@ -184,6 +467,8 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
     try {
       await cloud.push(_snapshot());
+      final rc = _rulesCloud;
+      if (rc != null) await rc.push(_recurring);
       _dirty = false;
       lastSyncedAt = DateTime.now();
       final prefs = await SharedPreferences.getInstance();
@@ -239,17 +524,25 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
     try {
       final remote = await cloud.pull();
+      final rc = _rulesCloud;
+      final remoteRules = rc == null ? null : await rc.pull();
 
       if (remote == null) {
-        if (_hasLocalData) {
+        if (_hasLocalData || _recurring.isNotEmpty) {
           await _pushToCloud(force: true);
           return 'pushed';
         }
         return 'empty';
       }
 
-      if (!_hasLocalData) {
+      if (!_hasLocalData && _recurring.isEmpty) {
         await _applyLocally(remote);
+        if (remoteRules != null) {
+          _recurring = remoteRules
+              .where((r) => !_tombstones.contains('recur:${r.id}'))
+              .toList();
+          await _persistRecurring();
+        }
         return 'pulled';
       }
 
@@ -260,8 +553,20 @@ class ExpenseStore extends ChangeNotifier {
         budgets: _mergeBudgets(_budgets, remote.budgets),
         exportedAt: DateTime.now(),
       );
-
       await _applyLocally(merged);
+
+      if (rc != null) {
+        final mine = <String, RecurringRule>{
+          for (final r in _recurring) r.id: r,
+        };
+        for (final r in (remoteRules ?? const <RecurringRule>[])) {
+          mine.putIfAbsent(r.id, () => r);
+        }
+        mine.removeWhere((id, _) => _tombstones.contains('recur:$id'));
+        _recurring = mine.values.toList();
+        await _persistRecurring();
+      }
+
       await _pushToCloud(force: true);
       return 'merged';
     } catch (e) {
@@ -795,4 +1100,22 @@ class ExpenseStore extends ChangeNotifier {
   static int _sumType(TxType type, Iterable<Transaction> items) => items
       .where((t) => t.type == type)
       .fold<int>(0, (sum, t) => sum + t.amountPaise);
+}
+
+class RemovedAccount {
+  const RemovedAccount({
+    required this.account,
+    required this.transactions,
+    required this.upcoming,
+  });
+
+  final Account account;
+  final List<Transaction> transactions;
+  final List<Upcoming> upcoming;
+}
+
+class RemovedRule {
+  const RemovedRule({required this.rule, required this.posted});
+  final RecurringRule rule;
+  final List<Transaction> posted;
 }

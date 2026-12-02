@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
 import '../models/account.dart';
+import '../models/recurring.dart';
 import '../models/transaction.dart';
 import '../models/upcoming.dart';
 import 'backup_service.dart';
@@ -23,6 +24,7 @@ class CloudService {
     'transactions': s.transactions.map((t) => t.toJson()).toList(),
     'upcoming': s.upcoming.map((u) => u.toJson()).toList(),
     'budgets': s.budgets,
+    'recurring': s.recurring.map((r) => r.toJson()).toList(),
   });
 
   Future<BackupSnapshot?> pull() async {
@@ -47,6 +49,10 @@ class CloudService {
         budgets: (d['budgets'] as Map? ?? {}).map(
           (k, v) => MapEntry(k.toString(), (v as num).round()),
         ),
+        recurring: [
+          for (final e in (d['recurring'] as List? ?? []))
+            RecurringRule.fromJson(Map<String, dynamic>.from(e as Map)),
+        ],
         exportedAt: DateTime.tryParse('${d['exportedAt']}') ?? DateTime.now(),
       );
     } catch (e) {

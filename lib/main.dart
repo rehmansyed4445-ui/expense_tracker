@@ -1,28 +1,99 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'firebase_options.dart';
 import 'screens/session_gate.dart';
 import 'screens/sign_in_screen.dart';
 import 'services/auth_service.dart';
+import 'services/notification_service.dart';
 import 'services/storage.dart';
 import 'state/expense_store.dart';
+import 'theme/app_theme.dart';
+import 'screens/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.light,
+      systemNavigationBarColor: AppInk.paper,
+      systemNavigationBarIconBrightness: Brightness.dark,
+    ),
+  );
 
-  final storage = TransactionStorage();
-  await storage.migrateFromPrefsIfNeeded();
+  // Only enough to draw the first frame — everything heavy now happens
+  // inside the app, in parallel with the splash animation.
+  runApp(const BootApp());
+}
 
-  final store = ExpenseStore(storage);
-  await store.load();
-  await store.prepareSyncSafety();
+class _AppDeps {
+  final ExpenseStore store;
+  final AuthService auth;
+  const _AppDeps({required this.store, required this.auth});
+}
 
-  final auth = AuthService();
-  await auth.initialize();
+class BootApp extends StatefulWidget {
+  const BootApp({super.key});
 
-  runApp(ExpenseApp(store: store, auth: auth));
+  @override
+  State<BootApp> createState() => _BootAppState();
+}
+
+class _BootAppState extends State<BootApp> {
+  late final Future<_AppDeps> _initFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _initFuture = _initialize();
+  }
+
+  Future<_AppDeps> _initialize() async {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+
+    final storage = TransactionStorage();
+    await storage.migrateFromPrefsIfNeeded();
+
+    final store = ExpenseStore(storage);
+    await store.load();
+    await store.loadRecurring();
+    await store.prepareSyncSafety();
+    await store.materializeRecurring();
+
+    final auth = AuthService();
+    await auth.initialize();
+
+    await NotificationService.instance.init();
+    store.addListener(() => NotificationService.instance.scheduleSoon(store));
+    await NotificationService.instance.schedule(store);
+
+    return _AppDeps(store: store, auth: auth);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Spendora - Expense Tracker',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      themeMode: ThemeMode.light,
+      home: FutureBuilder<_AppDeps>(
+        future: _initFuture,
+        builder: (context, snapshot) {
+          final deps = snapshot.data;
+          return SplashScreen(
+            ready: deps != null,
+            builder: () => ExpenseApp(store: deps!.store, auth: deps.auth),
+          );
+        },
+      ),
+    );
+  }
 }
 
 class ExpenseApp extends StatefulWidget {
@@ -34,61 +105,35 @@ class ExpenseApp extends StatefulWidget {
   State<ExpenseApp> createState() => _ExpenseAppState();
 }
 
-class _ExpenseAppState extends State<ExpenseApp> {
+class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.auth.addListener(_onAuthChanged);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.auth.removeListener(_onAuthChanged);
     super.dispose();
   }
 
-  void _onAuthChanged() => setState(() {});
-
-  ThemeData _buildTheme(Brightness brightness) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF00897B),
-      brightness: Brightness.light,
-    );
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: const Color(0xFFFFFDF5),
-      cardTheme: CardThemeData(
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
-        ),
-      ),
-    );
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      widget.store.materializeRecurring();
+      NotificationService.instance.scheduleSoon(widget.store);
+    }
   }
+
+  void _onAuthChanged() => setState(() {});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Expenses',
-      debugShowCheckedModeBanner: false,
-      theme: _buildTheme(Brightness.light),
-      themeMode: ThemeMode.light,
-      home: widget.auth.canAccessApp
-          ? SessionGate(store: widget.store, auth: widget.auth)
-          : SignInScreen(auth: widget.auth),
-    );
+    return widget.auth.canAccessApp
+        ? SessionGate(store: widget.store, auth: widget.auth)
+        : SignInScreen(auth: widget.auth);
   }
 }

@@ -1,196 +1,393 @@
 import 'package:flutter/material.dart';
-
 import '../models/transaction.dart';
 import '../state/expense_store.dart';
 import '../utils/format.dart';
-import 'ui.dart';
+import 'app_sheet.dart';
+import 'app_surfaces.dart';
 
 Future<void> showBudgetSheet(BuildContext context, ExpenseStore store) {
-  return showModalBottomSheet<void>(
+  return showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    builder: (_) => _BudgetSheet(store: store),
+    builder: (_) => _BudgetSheet(store: store, hostContext: context),
   );
 }
 
 class _BudgetSheet extends StatelessWidget {
-  const _BudgetSheet({required this.store});
-
+  const _BudgetSheet({required this.store, required this.hostContext});
   final ExpenseStore store;
+  final BuildContext hostContext;
 
   @override
   Widget build(BuildContext context) {
-    final categories = Category.values
-        .where((c) => c != Category.salary)
-        .toList();
+    final s = Theme.of(context).colorScheme;
+
     return ListenableBuilder(
       listenable: store,
-      builder: (context, _) => SheetFrame(
-        title: 'Monthly budgets',
-        subtitle: 'Tap a category to set its limit.',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final c in categories)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _BudgetTile(store: store, category: c),
+      builder: (context, _) {
+        final limits = store.budgetLimits;
+        final spent = <String, int>{};
+        for (final t in store.monthTransactions) {
+          if (t.type != TxType.expense) continue;
+          spent[t.category.name] =
+              (spent[t.category.name] ?? 0) + t.amountPaise;
+        }
+
+        final totalLimit = limits.values.fold<int>(0, (a, b) => a + b);
+        final totalSpent = spent.values.fold<int>(0, (a, b) => a + b);
+        final over = limits.entries
+            .where((e) => (spent[e.key] ?? 0) > e.value)
+            .length;
+
+        return AppSheet(
+          title: 'Monthly budgets',
+          subtitle: 'Limits for ${store.scopeName.toLowerCase()} · this month',
+          icon: Icons.track_changes_outlined,
+          maxFactor: 0.94,
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: s.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: s.outlineVariant),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'SPENT OF PLANNED',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1.1,
+                                  color: s.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                totalLimit == 0
+                                    ? formatRupees(totalSpent / 100)
+                                    : '${formatRupees(totalSpent / 100)} / ${formatRupees(totalLimit / 100)}',
+                                style: TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.5,
+                                  color: s.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: over > 0
+                                ? s.errorContainer
+                                : s.primaryContainer,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            over > 0 ? '$over over' : 'On track',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: over > 0
+                                  ? s.onErrorContainer
+                                  : s.onPrimaryContainer,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (totalLimit > 0) ...[
+                      const SizedBox(height: 13),
+                      _Bar(
+                        ratio: totalSpent / totalLimit,
+                        tint: totalSpent > totalLimit ? s.error : s.primary,
+                      ),
+                    ],
+                  ],
+                ),
               ),
-          ],
-        ),
-      ),
+              const SizedBox(height: 18),
+              const SheetSection(label: 'Categories'),
+              for (final c in Category.values)
+                _BudgetRow(
+                  category: c,
+                  spent: spent[c.name] ?? 0,
+                  limit: limits[c.name],
+                  onTap: () => _edit(context, c, limits[c.name]),
+                ),
+              const SizedBox(height: 6),
+              const SheetNote(
+                icon: Icons.notifications_none_rounded,
+                text:
+                    'Budgets are planning guides. They never block a transaction from being recorded.',
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
-}
 
-class _BudgetTile extends StatelessWidget {
-  const _BudgetTile({required this.store, required this.category});
+  Future<void> _edit(
+    BuildContext sheetContext,
+    Category c,
+    int? current,
+  ) async {
+    final controller = TextEditingController(
+      text: current == null ? '' : (current / 100).toStringAsFixed(0),
+    );
+    var picked = current;
 
-  final ExpenseStore store;
-  final Category category;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final budget = store.budgetFor(category.label);
-    final spent = store.spentFor(category.label);
-    final over = budget != null && spent > budget;
-    final color = over ? scheme.error : category.color;
-
-    return Material(
-      color: scheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: () => _editBudget(context, store, category.label),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 18,
-                    backgroundColor: category.color.withValues(alpha: 0.18),
-                    child: Icon(category.icon, color: category.color, size: 18),
+    final result = await showAppDialog<int?>(
+      context: sheetContext,
+      builder: (_) => StatefulBuilder(
+        builder: (c2, setLocal) {
+          final s = Theme.of(c2).colorScheme;
+          return AppDialogShell(
+            eyebrow: 'Budget',
+            title: c.label,
+            icon: c.icon,
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  keyboardType: TextInputType.number,
+                  onChanged: (v) {
+                    final n = double.tryParse(v.trim());
+                    setLocal(
+                      () => picked = n == null ? null : (n * 100).round(),
+                    );
+                  },
+                  decoration: const InputDecoration(
+                    labelText: 'Monthly limit',
+                    prefixText: '₹ ',
+                    hintText: '0',
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      category.label,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final v in [500, 1000, 2500, 5000, 10000, 25000])
+                      ActionChip(
+                        label: Text(formatRupees(v.toDouble())),
+                        onPressed: () {
+                          controller.text = '$v';
+                          setLocal(() => picked = v * 100);
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: s.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: s.outlineVariant),
                   ),
-                  Text(
-                    budget == null
-                        ? 'Not set'
-                        : '${formatRupees(spent / 100)} / ${formatRupees(budget / 100)}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: over ? scheme.error : scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-              if (budget != null) ...[
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
-                    value: (spent / budget).clamp(0.0, 1.0).toDouble(),
-                    minHeight: 8,
-                    color: color,
-                    backgroundColor: color.withValues(alpha: 0.15),
+                  child: Row(
+                    children: [
+                      Icon(c.icon, size: 17, color: s.onSurfaceVariant),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          picked == null || picked! <= 0
+                              ? 'No limit — this category stays unplanned.'
+                              : 'You will see progress against ${formatRupees(picked! / 100)} every month.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.4,
+                            color: s.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
+            ),
+            actions: [
+              if (current != null)
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: s.error),
+                  onPressed: () => Navigator.of(c2).pop(-1),
+                  child: const Text('Remove'),
+                ),
+              TextButton(
+                onPressed: () => Navigator.of(c2).pop(),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: picked == null || picked! <= 0
+                    ? null
+                    : () => Navigator.of(c2).pop(picked),
+                child: const Text('Save limit'),
+              ),
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
+
+    controller.dispose();
+    if (result == null) return;
+    if (result == -1) {
+      await store.dropBudget(c.name);
+      return;
+    }
+    await store.putBudget(c.name, result);
   }
 }
 
-Future<void> _editBudget(
-  BuildContext context,
-  ExpenseStore store,
-  String label,
-) {
-  return showDialog<void>(
-    context: context,
-    builder: (_) => _BudgetDialog(store: store, label: label),
-  );
-}
+class _BudgetRow extends StatelessWidget {
+  const _BudgetRow({
+    required this.category,
+    required this.spent,
+    required this.limit,
+    required this.onTap,
+  });
 
-class _BudgetDialog extends StatefulWidget {
-  const _BudgetDialog({required this.store, required this.label});
-
-  final ExpenseStore store;
-  final String label;
-
-  @override
-  State<_BudgetDialog> createState() => _BudgetDialogState();
-}
-
-class _BudgetDialogState extends State<_BudgetDialog> {
-  late final TextEditingController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    final current = widget.store.budgetFor(widget.label);
-    _controller = TextEditingController(
-      text: current == null ? '' : (current / 100).toStringAsFixed(0),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    final v = double.tryParse(_controller.text.trim()) ?? 0;
-    widget.store.setBudget(widget.label, v > 0 ? (v * 100).round() : null);
-    Navigator.pop(context);
-  }
+  final Category category;
+  final int spent;
+  final int? limit;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final hasBudget = widget.store.budgetFor(widget.label) != null;
-    return AppDialog(
-      title: '${widget.label} budget',
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        keyboardType: TextInputType.number,
-        decoration: InputDecoration(
-          prefixText: '₹ ',
-          labelText: 'Monthly limit',
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+    final s = Theme.of(context).colorScheme;
+    final has = limit != null && limit! > 0;
+    final ratio = has ? spent / limit! : 0.0;
+    final over = has && spent > limit!;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: s.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(15),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(15),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(
+                color: over ? s.error.withValues(alpha: 0.4) : s.outlineVariant,
+              ),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: s.surfaceContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        category.icon,
+                        size: 18,
+                        color: s.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            category.label,
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w600,
+                              color: s.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            has
+                                ? '${formatRupees(spent / 100)} of ${formatRupees(limit! / 100)}'
+                                : '${formatRupees(spent / 100)} spent · no limit',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: s.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      has
+                          ? '${(ratio * 100).clamp(0, 999).toStringAsFixed(0)}%'
+                          : 'Set',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: over ? s.error : s.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: s.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+                if (has) ...[
+                  const SizedBox(height: 11),
+                  _Bar(ratio: ratio, tint: over ? s.error : s.primary),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
-      actions: [
-        if (hasBudget)
-          TextButton(
-            onPressed: () {
-              widget.store.setBudget(widget.label, null);
-              Navigator.pop(context);
-            },
-            child: const Text('Remove'),
-          ),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+    );
+  }
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar({required this.ratio, required this.tint});
+  final double ratio;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: SizedBox(
+        height: 7,
+        child: Stack(
+          children: [
+            Container(color: s.surfaceContainerHigh),
+            FractionallySizedBox(
+              widthFactor: ratio.clamp(0.0, 1.0),
+              child: Container(color: tint),
+            ),
+          ],
         ),
-        FilledButton(onPressed: _save, child: const Text('Save')),
-      ],
+      ),
     );
   }
 }

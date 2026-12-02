@@ -2,103 +2,171 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../state/expense_store.dart';
 import '../utils/format.dart';
+import '../screens/search_screen.dart';
+import 'account_actions.dart';
 import 'account_style_picker.dart';
 import 'accounts_sheet.dart';
+import 'app_surfaces.dart';
 import 'quick_add.dart';
 import 'transaction_tile.dart';
 import 'ui.dart';
+import 'upcoming_sheet.dart';
 
-import '../screens/search_screen.dart';
+import 'spendora_brand.dart';
+
+import '../screens/notifications_screen.dart';
+import '../services/notification_service.dart';
 
 const kUnit = 64.0;
 
-/// Gradient header: top bar, balance, account switcher. Nothing below it.
-class HomeHeader extends StatefulWidget {
-  const HomeHeader({super.key, required this.store});
+// Spendora signature card accents
+const Color _kTealDark = Color(0xFF083A33);
+const Color _kTealLight = Color(0xFF10544A);
+const Color _kMintAccent = Color(0xFF83C7AC);
+const Color _kCreamText = Color(0xFFF7EFE0);
+
+class HomeTopBar extends StatelessWidget {
+  const HomeTopBar({super.key, required this.store});
   final ExpenseStore store;
 
   @override
-  State<HomeHeader> createState() => _HomeHeaderState();
-}
-
-class _HomeHeaderState extends State<HomeHeader> {
-  bool _expanded = false;
-
-  @override
   Widget build(BuildContext context) {
-    final store = widget.store;
-    final hasAccounts = store.accounts.isNotEmpty;
-    final many = store.accounts.length > 6;
-    final rowHeight = many ? 136.0 : 72.0; // was 180 / 96
-    final scheme = Theme.of(context).colorScheme;
-    final topInset = MediaQuery.paddingOf(context).top;
-
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [scheme.primary, scheme.tertiary],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
-      ),
-      padding: EdgeInsets.fromLTRB(12, topInset + 6, 12, 10),
-      child: Column(
+    final s = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      child: Row(
         children: [
-          _HeaderTop(store: store),
-          const SizedBox(height: 8),
-          _HeaderBalance(store: store),
-          // No accounts yet -> no selector, no Move money.
-          if (hasAccounts) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: _HeaderAccounts(
-                    store: store,
-                    height: rowHeight,
-                    many: many,
-                    expanded: _expanded,
-                    onExpanded: (v) => setState(() => _expanded = v),
+          Tooltip(
+            message: 'Account & menu',
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => Scaffold.of(context).openDrawer(),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 2,
+                    vertical: 4,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const SpendoraMark(size: 26),
+                      const SizedBox(width: 9),
+                      SpendoraWordmark(
+                        fontSize: 23,
+                        color: s.onSurface,
+                        showLeaf: true,
+                      ),
+                    ],
                   ),
                 ),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.centerLeft,
-                  child: _expanded
-                      ? const SizedBox(width: 0)
-                      : Padding(
-                          padding: const EdgeInsets.only(left: 6),
-                          child: SizedBox(
-                            width: 72,
-                            height: rowHeight,
-                            child: _HeaderTransfer(store: store),
-                          ),
-                        ),
-                ),
-              ],
+              ),
             ),
-          ],
+          ),
+          const Spacer(),
+          _UpcomingPill(store: store),
+          const SizedBox(width: 8),
+          const _BellButton(),
         ],
       ),
     );
   }
 }
 
-class _HeaderTop extends StatelessWidget {
-  const _HeaderTop({required this.store});
+class _UpcomingPill extends StatelessWidget {
+  const _UpcomingPill({required this.store});
   final ExpenseStore store;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final on = theme.colorScheme.onPrimary;
+    final s = Theme.of(context).colorScheme;
+    final items = store.upcoming;
+    final limit = DateTime.now().add(const Duration(days: 3));
+    final soon = items.where((u) => !u.dueDate.isAfter(limit)).toList();
+    final urgent = soon.isNotEmpty;
+    final total = soon.fold<int>(0, (a, u) => a + u.amountPaise);
 
-    return Row(
-      children: [
-        InkResponse(
-          onTap: () => Scaffold.of(context).openDrawer(),
+    final label = items.isEmpty
+        ? '—'
+        : urgent
+        ? formatRupees(total / 100)
+        : '${items.length}';
+
+    return Tooltip(
+      message: urgent
+          ? '${soon.first.title} due ${formatDay(soon.first.dueDate)}'
+          : 'Upcoming payments',
+      child: Material(
+        color: urgent ? s.tertiaryContainer : s.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => showUpcomingSheet(context, store),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 11),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: urgent
+                    ? s.tertiary.withValues(alpha: 0.55)
+                    : s.outlineVariant.withValues(alpha: 0.85),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  urgent ? Icons.event_available_rounded : Icons.event_outlined,
+                  size: 15,
+                  color: urgent ? s.onTertiaryContainer : s.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: urgent ? s.onTertiaryContainer : s.onSurface,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                if (urgent) ...[
+                  const SizedBox(width: 5),
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: s.tertiary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BellButton extends StatelessWidget {
+  const _BellButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return ValueListenableBuilder<int>(
+      valueListenable: NotificationService.instance.badge,
+      builder: (context, count, _) => Tooltip(
+        message: count == 0 ? 'Notifications' : '$count scheduled',
+        child: InkResponse(
+          onTap: () => openNotifications(context),
           radius: 22,
           customBorder: const CircleBorder(),
           child: Container(
@@ -106,145 +174,261 @@ class _HeaderTop extends StatelessWidget {
             height: 36,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: on.withValues(alpha: 0.2),
-            ),
-            child: Icon(Icons.person_rounded, color: on, size: 20),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            'Expenses',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: on,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-        FilledButton.tonalIcon(
-          style: FilledButton.styleFrom(
-            visualDensity: VisualDensity.compact,
-            backgroundColor: on.withValues(alpha: 0.2),
-            foregroundColor: on,
-          ),
-          onPressed: () => showAccountEditor(context, store),
-          icon: const Icon(Icons.add_rounded, size: 18),
-          label: const Text('Add account'),
-        ),
-      ],
-    );
-  }
-}
-
-class _HeaderBalance extends StatelessWidget {
-  const _HeaderBalance({required this.store});
-  final ExpenseStore store;
-
-  @override
-  Widget build(BuildContext context) {
-    final on = Theme.of(context).colorScheme.onPrimary;
-
-    return Pressable(
-      onTap: () => openAccounts(context, store),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        decoration: BoxDecoration(
-          color: on.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: on.withValues(alpha: 0.15)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              store.scopeName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: on,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+              color: s.surfaceContainerLowest,
+              border: Border.all(
+                color: s.outlineVariant.withValues(alpha: 0.85),
               ),
             ),
-            const SizedBox(height: 2),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                formatRupees(store.periodBalancePaise / 100),
-                style: TextStyle(
-                  color: on,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            Text(
-              store.isCurrentMonth
-                  ? 'Available balance'
-                  : 'Balance on ${formatDay(store.monthEnd)}',
-              style: TextStyle(color: on.withValues(alpha: 0.8), fontSize: 12),
-            ),
-            const SizedBox(height: 10),
-            Row(
+            child: Stack(
+              alignment: Alignment.center,
               children: [
-                Expanded(
-                  child: _Stat(
-                    label: 'Received',
-                    icon: Icons.south_west_rounded,
-                    paise: store.incomePaise,
-                    color: on,
-                  ),
+                Icon(
+                  count > 0
+                      ? Icons.notifications_rounded
+                      : Icons.notifications_none_rounded,
+                  size: 19,
+                  color: count > 0 ? s.primary : s.onSurfaceVariant,
                 ),
-                Expanded(
-                  child: _Stat(
-                    label: 'Spent',
-                    icon: Icons.north_east_rounded,
-                    paise: store.expensePaise,
-                    color: on,
+                if (count > 0)
+                  Positioned(
+                    right: 5,
+                    top: 5,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 3.5,
+                        vertical: 1,
+                      ),
+                      constraints: const BoxConstraints(minWidth: 14),
+                      decoration: BoxDecoration(
+                        color: s.primary,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: s.surfaceContainerLowest,
+                          width: 1.2,
+                        ),
+                      ),
+                      child: Text(
+                        count > 9 ? '9+' : '$count',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 8,
+                          height: 1.1,
+                          fontWeight: FontWeight.w800,
+                          color: s.onPrimary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: _Stat(
-                    label: 'Upcoming',
-                    icon: Icons.event_rounded,
-                    paise: store.scopeUpcomingPaise,
-                    color: on,
-                  ),
-                ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
+class BalancePlate extends StatelessWidget {
+  const BalancePlate({super.key, required this.store});
+  final ExpenseStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Pressable(
+        onTap: () => openAccounts(context, store),
+        child: Container(
+          decoration: BoxDecoration(
+            color: s.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: s.outlineVariant.withValues(alpha: 0.85)),
+            boxShadow: [
+              BoxShadow(
+                color: _kTealDark.withValues(alpha: 0.08),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Rich Dark-Teal Hero Balance Header
+              Container(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [_kTealLight, _kTealDark],
+                  ),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(21)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            store.scopeName.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.2,
+                              color: _kCreamText.withValues(alpha: 0.72),
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _kMintAccent.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: _kMintAccent.withValues(alpha: 0.28),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Accounts',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: _kMintAccent,
+                                ),
+                              ),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 13,
+                                color: _kMintAccent,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        formatRupees(store.periodBalancePaise / 100),
+                        style: const TextStyle(
+                          color: _kCreamText,
+                          fontSize: 33,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -1.1,
+                          height: 1.05,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      store.isCurrentMonth
+                          ? 'Available balance'
+                          : 'Balance on ${formatDay(store.monthEnd)}',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: _kCreamText.withValues(alpha: 0.68),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Cashflow & Upcoming Breakdown Strip
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 13),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _Stat(
+                        label: 'Received',
+                        icon: Icons.south_west_rounded,
+                        iconColor: s.primary,
+                        paise: store.incomePaise,
+                      ),
+                    ),
+                    _rule(s),
+                    Expanded(
+                      child: _Stat(
+                        label: 'Spent',
+                        icon: Icons.north_east_rounded,
+                        iconColor: s.onSurfaceVariant,
+                        paise: store.expensePaise,
+                      ),
+                    ),
+                    _rule(s),
+                    Expanded(
+                      child: _Stat(
+                        label: 'Upcoming',
+                        icon: Icons.event_outlined,
+                        iconColor: s.tertiary,
+                        paise: store.scopeUpcomingPaise,
+                        onTap: () => showUpcomingSheet(context, store),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _rule(ColorScheme s) => Container(
+    width: 1,
+    height: 36,
+    margin: const EdgeInsets.symmetric(horizontal: 10),
+    color: s.outlineVariant.withValues(alpha: 0.7),
+  );
+}
+
 class _Stat extends StatelessWidget {
   const _Stat({
     required this.label,
     required this.icon,
+    required this.iconColor,
     required this.paise,
-    required this.color,
+    this.onTap,
   });
 
   final String label;
   final IconData icon;
+  final Color iconColor;
   final int paise;
-  final Color color;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    final s = Theme.of(context).colorScheme;
+    final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(icon, size: 14, color: color.withValues(alpha: 0.9)),
+            Icon(icon, size: 13, color: iconColor),
             const SizedBox(width: 4),
             Flexible(
               child: Text(
@@ -252,191 +436,204 @@ class _Stat extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: color.withValues(alpha: 0.85),
-                  fontSize: 12,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: s.onSurfaceVariant,
                 ),
               ),
             ),
+            if (onTap != null)
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 13,
+                color: s.onSurfaceVariant,
+              ),
           ],
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(
             formatRupees(paise / 100),
             style: TextStyle(
-              color: color,
+              color: s.onSurface,
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ),
       ],
     );
+    if (onTap == null) return body;
+    return Pressable(onTap: onTap!, child: body);
   }
 }
 
-class _HeaderAccounts extends StatelessWidget {
-  const _HeaderAccounts({
-    required this.store,
-    required this.height,
-    required this.many,
-    required this.expanded,
-    required this.onExpanded,
-  });
-
+class AccountRail extends StatelessWidget {
+  const AccountRail({super.key, required this.store});
   final ExpenseStore store;
-  final double height;
-  final bool many;
-  final bool expanded;
-  final ValueChanged<bool> onExpanded;
 
   @override
   Widget build(BuildContext context) {
-    final on = Theme.of(context).colorScheme.onPrimary;
+    final s = Theme.of(context).colorScheme;
+    if (store.accounts.isEmpty) return const SizedBox.shrink();
     final focusId = store.focusAccount?.id;
 
-    void pick(String? id) {
-      store.selectAccount(id);
-      onExpanded(false);
-    }
-
-    final items = <Widget>[
+    final chips = <Widget>[
       if (store.accounts.length > 1)
-        _HeaderAccount(
+        _Chip(
           label: 'All',
           selected: focusId == null,
-          onTap: () => pick(null),
-          child: CircleAvatar(
-            radius: 18,
-            backgroundColor: on.withValues(alpha: 0.25),
-            child: Icon(Icons.dashboard_rounded, size: 17, color: on),
+          onTap: () => store.selectAccount(null),
+          onLongPress: () => openAccounts(context, store),
+          avatar: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: focusId == null
+                  ? s.primary.withValues(alpha: 0.16)
+                  : s.primaryContainer,
+            ),
+            child: Icon(
+              Icons.dashboard_outlined,
+              size: 16,
+              color: focusId == null ? s.primary : s.onPrimaryContainer,
+            ),
           ),
         ),
       for (final a in store.accounts)
-        _HeaderAccount(
+        _Chip(
           label: a.name,
           selected: focusId == a.id,
-          onTap: () => pick(a.id),
-          child: Container(
-            decoration: const BoxDecoration(
+          onTap: () => store.selectAccount(a.id),
+          onLongPress: () => openAccountActions(context, store, a),
+          avatar: Container(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white,
+              color: s.surfaceContainerLowest,
             ),
-            child: AccountAvatar(styleKey: a.styleKey, radius: 18),
+            child: AccountAvatar(styleKey: a.styleKey, radius: 16),
           ),
         ),
+      _AddChip(onTap: () => showAccountEditor(context, store)),
     ];
 
-    Widget strip(List<Widget> xs) => ListView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      children: xs,
-    );
-
-    final Widget body = many
-        ? Column(
+    return LayoutBuilder(
+      builder: (context, c) {
+        const chipW = 76.0;
+        final overflow = chips.length * chipW > c.maxWidth;
+        return SizedBox(
+          height: 84,
+          child: Stack(
             children: [
-              Expanded(
-                child: strip([
-                  for (var i = 0; i < items.length; i += 2) items[i],
-                ]),
+              Positioned.fill(
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.only(left: 16, right: overflow ? 44 : 16),
+                  children: chips,
+                ),
               ),
-              Expanded(
-                child: strip([
-                  for (var i = 1; i < items.length; i += 2) items[i],
-                ]),
-              ),
-            ],
-          )
-        : strip(items);
-
-    return SizedBox(
-      height: height,
-      child: NotificationListener<ScrollStartNotification>(
-        onNotification: (_) {
-          if (!expanded) onExpanded(true);
-          return false;
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-          decoration: BoxDecoration(
-            color: on.withValues(alpha: 0.15),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: on.withValues(alpha: 0.15)),
-          ),
-          child: Row(
-            children: [
-              Expanded(child: body),
-              if (expanded)
-                IconButton(
-                  tooltip: 'Close',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => onExpanded(false),
-                  icon: Icon(Icons.close_rounded, size: 18, color: on),
+              if (overflow)
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 44,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [s.surface.withValues(alpha: 0), s.surface],
+                        ),
+                      ),
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: Icon(
+                          Icons.chevron_right_rounded,
+                          size: 19,
+                          color: s.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
             ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
 
-class _HeaderAccount extends StatelessWidget {
-  const _HeaderAccount({
+class _Chip extends StatelessWidget {
+  const _Chip({
     required this.label,
     required this.selected,
     required this.onTap,
-    required this.child,
+    required this.onLongPress,
+    required this.avatar,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final Widget child;
+  final VoidCallback onLongPress;
+  final Widget avatar;
 
   @override
   Widget build(BuildContext context) {
-    final on = Theme.of(context).colorScheme.onPrimary;
-
+    final s = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: Pressable(
-        onTap: onTap,
-        child: SizedBox(
-          width: 60,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: selected ? on : Colors.transparent,
-                    width: 2,
+      padding: const EdgeInsets.only(right: 8),
+      child: GestureDetector(
+        onLongPress: onLongPress,
+        child: Pressable(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            width: 68,
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 5),
+            decoration: BoxDecoration(
+              color: selected ? s.primaryContainer : s.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(
+                color: selected
+                    ? s.primary
+                    : s.outlineVariant.withValues(alpha: 0.85),
+                width: selected ? 1.5 : 1,
+              ),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: s.primary.withValues(alpha: 0.10),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(width: 32, height: 32, child: avatar),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    height: 1.1,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? s.onPrimaryContainer : s.onSurfaceVariant,
                   ),
                 ),
-                child: child,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11,
-                  height: 1.1,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: on,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -444,43 +641,43 @@ class _HeaderAccount extends StatelessWidget {
   }
 }
 
-class _HeaderTransfer extends StatelessWidget {
-  const _HeaderTransfer({required this.store});
-  final ExpenseStore store;
+class _AddChip extends StatelessWidget {
+  const _AddChip({required this.onTap});
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final on = Theme.of(context).colorScheme.onPrimary;
-    final canMove = store.accounts.length > 1;
-
+    final s = Theme.of(context).colorScheme;
     return Pressable(
-      onTap: () =>
-          canMove ? openTransfer(context, store) : openAccounts(context, store),
+      onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(4),
+        width: 68,
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 5),
         decoration: BoxDecoration(
-          color: on.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: on.withValues(alpha: 0.15)),
+          color: s.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: s.primary.withValues(alpha: 0.28)),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            CircleAvatar(
-              radius: 15,
-              backgroundColor: on.withValues(alpha: 0.25),
-              child: Icon(Icons.swap_horiz_rounded, size: 18, color: on),
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: s.primary.withValues(alpha: 0.09),
+              ),
+              child: Icon(Icons.add_rounded, size: 18, color: s.primary),
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: 6),
             Text(
-              'Move money',
-              textAlign: TextAlign.center,
-              maxLines: 2,
+              'Add',
               style: TextStyle(
-                color: on,
                 fontSize: 10.5,
                 height: 1.1,
                 fontWeight: FontWeight.w700,
+                color: s.primary,
               ),
             ),
           ],
@@ -490,154 +687,10 @@ class _HeaderTransfer extends StatelessWidget {
   }
 }
 
-/// Plain scrolling area under the gradient.
-/// Scrolling part under the header: month switcher, search, transactions.
-class HomeBody extends StatelessWidget {
-  const HomeBody({super.key, required this.store});
+class MonthBar extends StatelessWidget {
+  const MonthBar({super.key, required this.store, this.compact = false});
   final ExpenseStore store;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final txs = store.monthTransactions;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 130),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(height: 56, child: _MonthBar(store: store)),
-          const SizedBox(height: 10),
-          if (store.hasAccounts) ...[
-            _SearchBar(store: store),
-            const SizedBox(height: 14),
-          ],
-          if (!store.hasAccounts)
-            _Welcome(store: store)
-          else ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Transactions',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                Text(
-                  '${txs.length}',
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            if (txs.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 28),
-                child: Text(
-                  'Nothing logged this month.\nUse the bar below to add one.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                ),
-              )
-            else
-              for (final tx in txs)
-                TransactionTile(
-                  tx: tx,
-                  onTap: () => openTransactionEditor(context, store, tx),
-                ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Premium search pill. Looks like a search field; opens the full search screen.
-class _SearchBar extends StatelessWidget {
-  const _SearchBar({required this.store});
-  final ExpenseStore store;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Pressable(
-      onTap: () => Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => SearchScreen(store: store))),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(
-            color: scheme.outlineVariant.withValues(alpha: 0.4),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 14,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [scheme.primary, scheme.tertiary],
-                ),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: scheme.primary.withValues(alpha: 0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Icon(
-                Icons.search_rounded,
-                size: 18,
-                color: scheme.onPrimary,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Search your money…',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            Container(
-              width: 1,
-              height: 22,
-              color: scheme.outlineVariant.withValues(alpha: 0.5),
-            ),
-            const SizedBox(width: 10),
-            Icon(
-              Icons.tune_rounded,
-              size: 20,
-              color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MonthBar extends StatelessWidget {
-  const _MonthBar({required this.store});
-  final ExpenseStore store;
+  final bool compact;
 
   Future<void> _pick(BuildContext context) async {
     final picked = await showDatePicker(
@@ -651,15 +704,14 @@ class _MonthBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
+    final s = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
+      height: compact ? 44 : 48,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.4)),
+        color: s.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: s.outlineVariant.withValues(alpha: 0.85)),
       ),
       child: Row(
         children: [
@@ -670,22 +722,34 @@ class _MonthBar extends StatelessWidget {
             icon: const Icon(Icons.chevron_left_rounded),
           ),
           Expanded(
-            child: Center(
-              child: Text(
-                DateFormat('MMMM yyyy').format(store.month),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => _pick(context),
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      DateFormat('MMMM yyyy').format(store.month),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                        color: s.onSurface,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.calendar_month_outlined,
+                      size: 16,
+                      color: s.primary,
+                    ),
+                  ],
                 ),
               ),
             ),
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Pick a month',
-            onPressed: () => _pick(context),
-            icon: const Icon(Icons.calendar_month_rounded),
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
@@ -699,40 +763,189 @@ class _MonthBar extends StatelessWidget {
   }
 }
 
-class _Welcome extends StatelessWidget {
-  const _Welcome({required this.store});
+class TransactionsHeader extends StatelessWidget {
+  const TransactionsHeader({
+    super.key,
+    required this.store,
+    required this.count,
+    this.railOpen = true,
+    this.onToggleRail,
+  });
+
+  final ExpenseStore store;
+  final int count;
+  final bool railOpen;
+  final VoidCallback? onToggleRail;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            'Transactions',
+            style: TextStyle(
+              fontSize: 16.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
+              color: s.onSurface,
+            ),
+          ),
+        ),
+        if (onToggleRail != null && store.accounts.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: InkResponse(
+              onTap: onToggleRail,
+              radius: 20,
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: s.surfaceContainerLowest,
+                  border: Border.all(
+                    color: s.outlineVariant.withValues(alpha: 0.85),
+                  ),
+                ),
+                child: Icon(
+                  railOpen
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  size: 18,
+                  color: s.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        _SearchChip(store: store),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9.5, vertical: 4.5),
+          decoration: BoxDecoration(
+            color: s.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: s.outlineVariant.withValues(alpha: 0.85)),
+          ),
+          child: Text(
+            '$count',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: s.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SearchChip extends StatelessWidget {
+  const _SearchChip({required this.store});
   final ExpenseStore store;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(22),
+    final s = Theme.of(context).colorScheme;
+    return Material(
+      color: s.surfaceContainerLowest,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => SearchScreen(store: store))),
+        child: Container(
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: s.outlineVariant.withValues(alpha: 0.85)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.search_rounded, size: 15, color: s.onSurfaceVariant),
+              const SizedBox(width: 5),
+              Text(
+                'Search',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: s.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
+    );
+  }
+}
+
+class WelcomePlate extends StatelessWidget {
+  const WelcomePlate({super.key, required this.store});
+  final ExpenseStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppEmpty(
+      icon: Icons.account_balance_wallet_outlined,
+      title: 'Set up your money',
+      message: 'Add the account you spend from, with its balance right now.',
+      action: FilledButton.icon(
+        onPressed: () => openAccountSetup(context, store),
+        icon: const Icon(Icons.add_rounded, size: 18),
+        label: const Text('Add my account'),
+      ),
+    );
+  }
+}
+
+/// Legacy wrappers kept so older call sites continue to compile.
+class HomeHeader extends StatelessWidget {
+  const HomeHeader({super.key, required this.store});
+  final ExpenseStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
+    return Padding(
+      padding: EdgeInsets.only(top: topInset),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Let\'s set up your money',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Add the account you spend from, with its balance right now.',
-            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-          ),
+          HomeTopBar(store: store),
+          BalancePlate(store: store),
+          AccountRail(store: store),
+        ],
+      ),
+    );
+  }
+}
+
+class HomeBody extends StatelessWidget {
+  const HomeBody({super.key, required this.store});
+  final ExpenseStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final txs = store.monthTransactions;
+    return AppScroll(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 156),
+        children: [
+          MonthBar(store: store),
           const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: () => openAccountSetup(context, store),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Add my account'),
-          ),
+          TransactionsHeader(store: store, count: txs.length),
+          const SizedBox(height: 12),
+          for (final tx in txs)
+            TransactionTile(
+              tx: tx,
+              onTap: () => openTransactionEditor(context, store, tx),
+            ),
         ],
       ),
     );

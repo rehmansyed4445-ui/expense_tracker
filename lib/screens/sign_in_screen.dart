@@ -1,267 +1,415 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import '../widgets/ambient_background.dart';
+import '../widgets/spendora_brand.dart';
 
-class SignInScreen extends StatelessWidget {
+class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key, required this.auth});
   final AuthService auth;
 
-  static const _bgTop = Color(0xFF0E4D45);
-  static const _bgBottom = Color(0xFF06201C);
-  static const _accent = Color(0xFF3DD6B4);
-  static const _accentDeep = Color(0xFF00897B);
+  @override
+  State<SignInScreen> createState() => _SignInScreenState();
+}
+
+class _SignInScreenState extends State<SignInScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _headerFade;
+  late final Animation<Offset> _headerSlide;
+  late final Animation<double> _cardFade;
+  late final Animation<Offset> _cardSlide;
+  late final Animation<double> _copyFade;
+  late final Animation<Offset> _copySlide;
+  late final Animation<double> _ctaFade;
+  late final Animation<Offset> _ctaSlide;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+
+    _headerFade = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.0, 0.35, curve: Curves.easeOut),
+    );
+    _headerSlide =
+        Tween<Offset>(begin: const Offset(0, -0.15), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: const Interval(0.0, 0.40, curve: Curves.easeOutCubic),
+          ),
+        );
+
+    _cardFade = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.14, 0.58, curve: Curves.easeOut),
+    );
+    _cardSlide = Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: const Interval(0.14, 0.62, curve: Curves.easeOutCubic),
+          ),
+        );
+
+    _copyFade = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.32, 0.76, curve: Curves.easeOut),
+    );
+    _copySlide = Tween<Offset>(begin: const Offset(0, 0.10), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: const Interval(0.32, 0.80, curve: Curves.easeOutCubic),
+          ),
+        );
+
+    _ctaFade = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.48, 1.0, curve: Curves.easeOut),
+    );
+    _ctaSlide = Tween<Offset>(begin: const Offset(0, 0.12), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: const Interval(0.48, 1.0, curve: Curves.easeOutCubic),
+          ),
+        );
+
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget _stagger({
+    required Animation<double> fade,
+    required Animation<Offset> slide,
+    required Widget child,
+  }) {
+    return FadeTransition(
+      opacity: fade,
+      child: SlideTransition(position: slide, child: child),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [_bgTop, _bgBottom],
-          ),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              top: -80,
-              right: -60,
-              child: _Glow(color: _accent.withValues(alpha: 0.25), size: 260),
-            ),
-            Positioned(
-              bottom: 120,
-              left: -70,
-              child: _Glow(
-                color: _accentDeep.withValues(alpha: 0.30),
-                size: 300,
-              ),
-            ),
-
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 26),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: 28),
-                    const _Brand(),
-                    const Spacer(flex: 1),
-                    _PreviewCard(accent: _accent),
-                    const SizedBox(height: 40),
-                    const Text(
-                      'Know exactly where your money goes.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        height: 1.25,
+      backgroundColor: s.surface,
+      body: AmbientBackground(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _stagger(
+                  fade: _headerFade,
+                  slide: _headerSlide,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const SpendoraLockup(markSize: 38, fontSize: 21),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: s.primary.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: s.primary.withValues(alpha: 0.16),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: s.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'OFFLINE READY',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.8,
+                                color: s.primary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Track spending, balances and upcoming bills —\nall in one beautiful place.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.6),
-                        fontSize: 14,
-                        height: 1.4,
-                      ),
-                    ),
-                    const Spacer(flex: 2),
-                    _Buttons(auth: auth, accent: _accent),
-                    const SizedBox(height: 22),
-                    const _TrustRow(),
-                    const SizedBox(height: 20),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+                const Spacer(flex: 2),
+                _stagger(
+                  fade: _cardFade,
+                  slide: _cardSlide,
+                  child: const _PreviewPlate(),
+                ),
+                const SizedBox(height: 28),
+                _stagger(
+                  fade: _copyFade,
+                  slide: _copySlide,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Know exactly where\nyour money goes.',
+                        style: TextStyle(
+                          fontSize: 28,
+                          height: 1.16,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.9,
+                          color: s.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'A quiet ledger for spending, balances and upcoming bills. '
+                        'Start locally right away, and sync effortlessly when you sign in.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.52,
+                          color: s.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(flex: 3),
+                _stagger(
+                  fade: _ctaFade,
+                  slide: _ctaSlide,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Actions(auth: widget.auth),
+                      const SizedBox(height: 16),
+                      const _TrustRow(),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _Glow extends StatelessWidget {
-  const _Glow({required this.color, required this.size});
-  final Color color;
-  final double size;
+class _PreviewPlate extends StatelessWidget {
+  const _PreviewPlate();
 
   @override
   Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    const cardTealDark = Color(0xFF083A33);
+    const cardTealLight = Color(0xFF10544A);
+    const mintAccent = Color(0xFF83C7AC);
+    const creamText = Color(0xFFF7EFE0);
+
     return Container(
-      width: size,
-      height: size,
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
-      ),
-    );
-  }
-}
-
-class _Brand extends StatelessWidget {
-  const _Brand();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            gradient: const LinearGradient(
-              colors: [SignInScreen._accent, SignInScreen._accentDeep],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: SignInScreen._accent.withValues(alpha: 0.4),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: const Icon(
-            Icons.account_balance_wallet_rounded,
-            color: Colors.white,
-            size: 24,
-          ),
-        ),
-        const SizedBox(width: 12),
-        const Text(
-          'Expenses',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PreviewCard extends StatelessWidget {
-  const _PreviewCard({required this.accent});
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withValues(alpha: 0.14),
-            Colors.white.withValues(alpha: 0.05),
-          ],
-        ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+        color: s.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: s.outlineVariant.withValues(alpha: 0.85)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            blurRadius: 30,
-            offset: const Offset(0, 16),
+            color: cardTealDark.withValues(alpha: 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(
-                'Total Balance',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.7),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
+          // Top rich balance banner
+          Container(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [cardTealLight, cardTealDark],
               ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(21)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'TOTAL BALANCE',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.3,
+                          color: creamText.withValues(alpha: 0.72),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: mintAccent.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: mintAccent.withValues(alpha: 0.30),
+                        ),
+                      ),
+                      child: const Text(
+                        'Nov 2026',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: mintAccent,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const SpendoraMark(size: 24),
+                  ],
                 ),
-                child: Text(
-                  'This month',
+                const SizedBox(height: 10),
+                const Text(
+                  '₹ 1,24,500',
                   style: TextStyle(
-                    color: accent,
-                    fontSize: 11,
+                    fontSize: 32,
                     fontWeight: FontWeight.w700,
+                    letterSpacing: -1.1,
+                    height: 1.05,
+                    color: creamText,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            '₹ 1,24,500',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 34,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -1,
+              ],
             ),
           ),
-          const SizedBox(height: 18),
-          _buildRow(
-            icon: Icons.restaurant_rounded,
-            title: 'Dinner at Taj',
-            amount: '− ₹ 2,400',
-            color: const Color(0xFFFF8A80),
-          ),
-          const SizedBox(height: 12),
-          _buildRow(
-            icon: Icons.south_west_rounded,
-            title: 'Salary received',
-            amount: '+ ₹ 85,000',
-            color: const Color(0xFF69F0AE),
+
+          // Recent activity rows
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Column(
+              children: const [
+                _Row(
+                  icon: Icons.restaurant_outlined,
+                  title: 'Dinner at Taj',
+                  meta: 'Food · 28 Nov',
+                  amount: '− ₹ 2,400',
+                  isCredit: false,
+                ),
+                SizedBox(height: 12),
+                _Row(
+                  icon: Icons.south_west_rounded,
+                  title: 'Salary received',
+                  meta: 'Salary · 27 Nov',
+                  amount: '+ ₹ 85,000',
+                  isCredit: true,
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildRow({
-    required IconData icon,
-    required String title,
-    required String amount,
-    required Color color,
-  }) {
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.icon,
+    required this.title,
+    required this.meta,
+    required this.amount,
+    required this.isCredit,
+  });
+
+  final IconData icon;
+  final String title;
+  final String meta;
+  final String amount;
+  final bool isCredit;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    final creditColor = s.primary;
+
     return Row(
       children: [
         Container(
-          padding: const EdgeInsets.all(8),
+          width: 34,
+          height: 34,
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.15),
-            shape: BoxShape.circle,
+            color: isCredit
+                ? creditColor.withValues(alpha: 0.10)
+                : s.surfaceContainer,
+            borderRadius: BorderRadius.circular(11),
           ),
-          child: Icon(icon, size: 16, color: color),
+          child: Icon(
+            icon,
+            size: 16,
+            color: isCredit ? creditColor : s.onSurfaceVariant,
+          ),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(color: Colors.white, fontSize: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: s.onSurface,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                meta,
+                style: TextStyle(fontSize: 11, color: s.onSurfaceVariant),
+              ),
+            ],
           ),
         ),
         Text(
           amount,
           style: TextStyle(
-            color: color,
-            fontSize: 14,
+            fontSize: 13.5,
             fontWeight: FontWeight.w700,
+            color: isCredit ? creditColor : s.onSurface,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],
@@ -269,61 +417,106 @@ class _PreviewCard extends StatelessWidget {
   }
 }
 
-class _Buttons extends StatelessWidget {
-  const _Buttons({required this.auth, required this.accent});
+class _Actions extends StatelessWidget {
+  const _Actions({required this.auth});
   final AuthService auth;
-  final Color accent;
 
   @override
   Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+
     return ListenableBuilder(
       listenable: auth,
       builder: (context, _) {
         final loading = auth.signingIn;
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: SignInScreen._bgBottom,
-                padding: const EdgeInsets.symmetric(vertical: 18),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+            SizedBox(
+              height: 52,
+              child: FilledButton.icon(
+                onPressed: loading ? null : auth.signInAsGuest,
+                style: FilledButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
+                  ),
                 ),
-                elevation: 0,
-              ),
-              onPressed: loading ? null : auth.signInAsGuest,
-              icon: const Icon(Icons.arrow_forward_rounded, size: 20),
-              label: const Text(
-                'Continue as Guest',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+                label: const Text('Continue as guest'),
               ),
             ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                backgroundColor: Colors.white.withValues(alpha: 0.06),
-                side: BorderSide(color: Colors.white.withValues(alpha: 0.25)),
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+            const SizedBox(height: 11),
+            SizedBox(
+              height: 52,
+              child: OutlinedButton(
+                onPressed: loading
+                    ? null
+                    : () async {
+                        final ok = await auth.signInWithGoogle();
+                        if (!ok &&
+                            context.mounted &&
+                            auth.signInError != null) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              behavior: SnackBarBehavior.floating,
+                              content: Text(auth.signInError!),
+                            ),
+                          );
+                        }
+                      },
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: s.surfaceContainerLowest,
+                  side: BorderSide(color: s.outlineVariant),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
+                  ),
                 ),
-              ),
-              onPressed: loading ? null : () => auth.signInWithGoogle(),
-              icon: loading
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
+                child: loading
+                    ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: s.primary,
+                        ),
+                      )
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 22,
+                            height: 22,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: s.primary.withValues(alpha: 0.10),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              'G',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: s.primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Sign in with Google',
+                            style: TextStyle(color: s.onSurface),
+                          ),
+                        ],
                       ),
-                    )
-                  : const Icon(Icons.login_rounded, size: 20),
-              label: const Text(
-                'Sign in with Google',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -338,36 +531,24 @@ class _TrustRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    final style = TextStyle(fontSize: 11.5, color: s.onSurfaceVariant);
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(
-          Icons.lock_outline_rounded,
-          size: 15,
-          color: Colors.white.withValues(alpha: 0.55),
-        ),
+        Icon(Icons.lock_outline_rounded, size: 14, color: s.onSurfaceVariant),
         const SizedBox(width: 6),
-        Text(
-          'No account needed',
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.55),
-            fontSize: 12,
-          ),
+        Text('No account needed', style: style),
+        Container(
+          width: 1,
+          height: 12,
+          margin: const EdgeInsets.symmetric(horizontal: 12),
+          color: s.outlineVariant,
         ),
-        const SizedBox(width: 14),
-        Icon(
-          Icons.cloud_outlined,
-          size: 15,
-          color: Colors.white.withValues(alpha: 0.55),
-        ),
+        Icon(Icons.cloud_outlined, size: 14, color: s.onSurfaceVariant),
         const SizedBox(width: 6),
-        Text(
-          'Syncs when you sign in',
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.55),
-            fontSize: 12,
-          ),
-        ),
+        Text('Syncs when you sign in', style: style),
       ],
     );
   }
