@@ -21,7 +21,6 @@ Future<void> showUpcomingSheet(BuildContext context, ExpenseStore store) {
 class _UpcomingSheet extends StatelessWidget {
   const _UpcomingSheet({required this.store});
   final ExpenseStore store;
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -78,7 +77,6 @@ class _UpcomingTile extends StatelessWidget {
     final overdue = u.dueDate.isBefore(
       DateTime(today.year, today.month, today.day),
     );
-
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 10, 8),
       decoration: BoxDecoration(
@@ -165,7 +163,6 @@ class _UpcomingTile extends StatelessWidget {
 }
 
 // ---------- Paid from which account ----------
-
 void openPaidFrom(BuildContext context, ExpenseStore store, Upcoming u) {
   showModalBottomSheet<void>(
     context: context,
@@ -180,14 +177,12 @@ class _PaidFromSheet extends StatefulWidget {
   const _PaidFromSheet({required this.store, required this.upcoming});
   final ExpenseStore store;
   final Upcoming upcoming;
-
   @override
   State<_PaidFromSheet> createState() => _PaidFromSheetState();
 }
 
 class _PaidFromSheetState extends State<_PaidFromSheet> {
   late String? _accountId;
-
   @override
   void initState() {
     super.initState();
@@ -249,7 +244,6 @@ class _AccountChoice extends StatelessWidget {
     required this.selected,
     required this.onTap,
   });
-
   final String name;
   final String styleKey;
   final int balancePaise;
@@ -310,7 +304,6 @@ class _AccountChoice extends StatelessWidget {
 }
 
 // ---------- Add an upcoming payment ----------
-
 void _openAdd(BuildContext context, ExpenseStore store) {
   showModalBottomSheet<void>(
     context: context,
@@ -324,7 +317,6 @@ void _openAdd(BuildContext context, ExpenseStore store) {
 class _AddUpcomingSheet extends StatefulWidget {
   const _AddUpcomingSheet({required this.store});
   final ExpenseStore store;
-
   @override
   State<_AddUpcomingSheet> createState() => _AddUpcomingSheetState();
 }
@@ -369,6 +361,12 @@ class _AddUpcomingSheetState extends State<_AddUpcomingSheet> {
 
   int get _paise => ((double.tryParse(_amount.text.trim()) ?? 0) * 100).round();
 
+  /// FIX: clamp the day so Jan 31 -> Feb 28, not Mar 3.
+  DateTime _nextMonth(DateTime d) {
+    final last = DateTime(d.year, d.month + 2, 0).day;
+    return DateTime(d.year, d.month + 1, d.day > last ? last : d.day);
+  }
+
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
@@ -407,7 +405,6 @@ class _AddUpcomingSheetState extends State<_AddUpcomingSheet> {
     final store = widget.store;
     final accounts = store.accounts;
     final today = DateTime.now();
-
     return SheetFrame(
       title: 'Upcoming payment',
       subtitle: 'Plan a bill or EMI before you pay it.',
@@ -450,8 +447,6 @@ class _AddUpcomingSheetState extends State<_AddUpcomingSheet> {
               },
             ),
             const SizedBox(height: 18),
-
-            // ---- From which account ----
             _label('From which account'),
             if (accounts.isEmpty)
               Container(
@@ -498,7 +493,6 @@ class _AddUpcomingSheetState extends State<_AddUpcomingSheet> {
                   style: TextStyle(color: scheme.error, fontSize: 12),
                 ),
               ),
-
             const SizedBox(height: 10),
             _label('Category'),
             Wrap(
@@ -516,7 +510,6 @@ class _AddUpcomingSheetState extends State<_AddUpcomingSheet> {
                     ),
               ],
             ),
-
             const SizedBox(height: 18),
             _label('Due date'),
             Wrap(
@@ -531,10 +524,7 @@ class _AddUpcomingSheetState extends State<_AddUpcomingSheet> {
                   'In 7 days',
                   DateTime(today.year, today.month, today.day + 7),
                 ),
-                _dueChip(
-                  'Next month',
-                  DateTime(today.year, today.month + 1, today.day),
-                ),
+                _dueChip('Next month', _nextMonth(today)),
               ],
             ),
             const SizedBox(height: 10),
@@ -543,7 +533,6 @@ class _AddUpcomingSheetState extends State<_AddUpcomingSheet> {
               icon: const Icon(Icons.event_rounded, size: 18),
               label: Text('Due ${formatDay(_due)}'),
             ),
-
             const SizedBox(height: 20),
             FilledButton(
               onPressed: accounts.isEmpty ? null : _save,

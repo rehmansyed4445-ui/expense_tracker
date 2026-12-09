@@ -11,7 +11,7 @@ import '../services/cloud_service.dart';
 
 import 'dart:convert';
 import '../models/recurring.dart';
-
+import '../services/home_widget_service.dart';
 import '../services/rules_sync.dart';
 
 class DayTotal {
@@ -1074,6 +1074,14 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
     await _storage.saveBudgets(Map.of(_budgets));
     _markDirty();
+  }
+
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    if (_loaded) {
+      unawaited(HomeWidgetService.syncFromStore(this));
+    }
   }
 
   // ---------- Helpers ----------

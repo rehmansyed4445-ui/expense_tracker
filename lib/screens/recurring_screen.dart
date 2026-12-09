@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../models/account_style.dart';
 import '../models/recurring.dart';
 import '../models/transaction.dart';
 import '../state/expense_store.dart';
@@ -6,11 +8,13 @@ import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_surfaces.dart';
+import '../widgets/micro_motion.dart';
 
 const Color _kTealDark = Color(0xFF083A33);
 const Color _kTealLight = Color(0xFF10544A);
 const Color _kMintAccent = Color(0xFF83C7AC);
 const Color _kCreamText = Color(0xFFF7EFE0);
+const Color _kWhiteAccent = Colors.white;
 
 Future<void> openRecurring(BuildContext context, ExpenseStore store) {
   return Navigator.of(
@@ -18,9 +22,34 @@ Future<void> openRecurring(BuildContext context, ExpenseStore store) {
   ).push(MaterialPageRoute(builder: (_) => RecurringScreen(store: store)));
 }
 
-class RecurringScreen extends StatelessWidget {
+class RecurringScreen extends StatefulWidget {
   const RecurringScreen({super.key, required this.store});
   final ExpenseStore store;
+
+  @override
+  State<RecurringScreen> createState() => _RecurringScreenState();
+}
+
+class _RecurringScreenState extends State<RecurringScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _enterCtrl;
+
+  ExpenseStore get store => widget.store;
+
+  @override
+  void initState() {
+    super.initState();
+    _enterCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 480),
+    )..forward();
+  }
+
+  @override
+  void dispose() {
+    _enterCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _confirmDelete(BuildContext context, RecurringRule r) async {
     final posted = store.postedCountFor(r.id);
@@ -63,7 +92,7 @@ class RecurringScreen extends StatelessWidget {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: Theme.of(c).colorScheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: Theme.of(c).colorScheme.outlineVariant,
                 ),
@@ -136,16 +165,23 @@ class RecurringScreen extends StatelessWidget {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: FilledButton.tonalIcon(
-              style: FilledButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+            child: TactilePress(
+              pressedScale: 0.94,
+              onTap: () => _openEditor(context, store, null),
+              child: FilledButton.tonalIcon(
+                style: FilledButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  backgroundColor: s.surfaceContainerLow,
+                  foregroundColor: s.onSurface,
+                  side: BorderSide(color: s.outlineVariant),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
+                onPressed: () => _openEditor(context, store, null),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('New'),
               ),
-              onPressed: () => _openEditor(context, store, null),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('New'),
             ),
           ),
         ],
@@ -163,20 +199,23 @@ class RecurringScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: 72,
-                      height: 72,
+                      width: 76,
+                      height: 76,
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                           colors: [_kTealLight, _kTealDark],
                         ),
-                        borderRadius: BorderRadius.circular(22),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: _kMintAccent.withValues(alpha: 0.25),
+                        ),
                         boxShadow: [
                           BoxShadow(
-                            color: _kTealDark.withValues(alpha: 0.16),
-                            blurRadius: 18,
-                            offset: const Offset(0, 7),
+                            color: _kTealDark.withValues(alpha: 0.18),
+                            blurRadius: 20,
+                            offset: const Offset(0, 8),
                           ),
                         ],
                       ),
@@ -207,19 +246,29 @@ class RecurringScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 22),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 12,
+                    TactilePress(
+                      pressedScale: 0.96,
+                      onTap: () => _openEditor(context, store, null),
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _kTealDark,
+                          foregroundColor: _kCreamText,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                        onPressed: () => _openEditor(context, store, null),
+                        icon: Icon(
+                          Icons.add_rounded,
+                          size: 18,
+                          color: _kMintAccent,
                         ),
+                        label: const Text('Create a rule'),
                       ),
-                      onPressed: () => _openEditor(context, store, null),
-                      icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Create a rule'),
                     ),
                   ],
                 ),
@@ -237,120 +286,157 @@ class RecurringScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
             children: [
-              // Dark-Teal Overview Card
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [_kTealLight, _kTealDark],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _kTealDark.withValues(alpha: 0.14),
-                      blurRadius: 18,
-                      offset: const Offset(0, 7),
+              StaggeredEntrance(
+                controller: _enterCtrl,
+                index: 0,
+                child: Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [_kTealLight, _kTealDark],
                     ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'RECURRING RULES',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.2,
-                              color: _kCreamText.withValues(alpha: 0.70),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${active.length} active',
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.6,
-                              height: 1.05,
-                              color: _kCreamText,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${rules.length} rule${rules.length == 1 ? '' : 's'} total',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: _kCreamText.withValues(alpha: 0.68),
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: _kMintAccent.withValues(alpha: 0.22),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _kTealDark.withValues(alpha: 0.16),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: const BoxDecoration(
+                                    color: _kMintAccent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'RECURRING RULES',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.2,
+                                    color: _kCreamText.withValues(alpha: 0.72),
+                                  ),
+                                ),
                               ],
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (next != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _kMintAccent.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: _kMintAccent.withValues(alpha: 0.30),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            const Text(
-                              'NEXT DUE',
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8,
-                                color: _kMintAccent,
+                            const SizedBox(height: 7),
+                            SpringBadgePop(
+                              activeKey: active.length,
+                              child: Text(
+                                '${active.length} active',
+                                style: const TextStyle(
+                                  fontSize: 25,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.6,
+                                  height: 1.05,
+                                  color: _kCreamText,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
                               ),
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 5),
                             Text(
-                              formatDay(next.nextDue),
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: _kCreamText,
+                              '${rules.length} rule${rules.length == 1 ? '' : 's'} total',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: _kCreamText.withValues(alpha: 0.68),
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ],
                         ),
                       ),
-                  ],
+                      if (next != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _kMintAccent.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(15),
+                            border: Border.all(
+                              color: _kMintAccent.withValues(alpha: 0.30),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              const Text(
+                                'NEXT DUE',
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.9,
+                                  color: _kMintAccent,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              SpringBadgePop(
+                                activeKey: formatDay(next.nextDue),
+                                child: Text(
+                                  formatDay(next.nextDue),
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: _kCreamText,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
-              for (final r in rules)
+              for (var i = 0; i < rules.length; i++)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: _RuleCard(
-                    rule: r,
-                    accountName: () {
-                      final m = store.accounts.where(
-                        (a) => a.id == r.accountId,
-                      );
-                      return m.isEmpty ? 'Missing account' : m.first.name;
-                    }(),
-                    onEdit: () => _openEditor(context, store, r),
-                    onToggle: () => store.toggleRecurringPaused(r.id),
-                    onDelete: () => _confirmDelete(context, r),
+                  child: StaggeredEntrance(
+                    controller: _enterCtrl,
+                    index: i + 1,
+                    staggerStep: 0.08,
+                    child: _RuleCard(
+                      rule: rules[i],
+                      accountName: () {
+                        final m = store.accounts.where(
+                          (a) => a.id == rules[i].accountId,
+                        );
+                        return m.isEmpty ? 'Missing account' : m.first.name;
+                      }(),
+                      onEdit: () => _openEditor(context, store, rules[i]),
+                      onToggle: () {
+                        HapticFeedback.selectionClick();
+                        store.toggleRecurringPaused(rules[i].id);
+                      },
+                      onDelete: () => _confirmDelete(context, rules[i]),
+                    ),
                   ),
                 ),
             ],
@@ -391,14 +477,15 @@ class _RuleCard extends StatelessWidget {
         ? 'Finished'
         : 'Next ${formatDay(rule.nextDue)}';
 
-    return Opacity(
-      opacity: dormant ? 0.72 : 1.0,
-      child: Material(
-        color: s.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
+    return TactilePress(
+      pressedScale: 0.982,
+      onTap: onEdit,
+      child: AnimatedOpacity(
+        opacity: dormant ? 0.74 : 1.0,
+        duration: const Duration(milliseconds: 180),
+        child: Material(
+          color: s.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(18),
-          onTap: onEdit,
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
             decoration: BoxDecoration(
@@ -410,11 +497,11 @@ class _RuleCard extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
                     color: rule.category.color.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(13),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(
                     rule.category.icon,
@@ -448,31 +535,50 @@ class _RuleCard extends StatelessWidget {
                           color: s.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: dormant ? s.outline : s.primary,
-                            ),
+                      const SizedBox(height: 7),
+                      SpringBadgePop(
+                        activeKey: status,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
                           ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              status,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: dormant ? s.onSurfaceVariant : s.primary,
+                          decoration: BoxDecoration(
+                            color: dormant
+                                ? s.surfaceContainerLow
+                                : s.primary.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 5.5,
+                                height: 5.5,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: dormant ? s.outline : s.primary,
+                                ),
                               ),
-                            ),
+                              const SizedBox(width: 5),
+                              Text(
+                                status,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: dormant
+                                      ? s.onSurfaceVariant
+                                      : s.primary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
@@ -587,11 +693,15 @@ class _RuleEditorState extends State<_RuleEditor> {
     final e = widget.existing;
     _title = TextEditingController(text: e?.title ?? '');
     _amount = TextEditingController(
-      text: e == null ? '' : (e.amountPaise / 100).toStringAsFixed(2),
+      text: e == null
+          ? ''
+          : (e.amountPaise / 100).toStringAsFixed(
+              e.amountPaise % 100 == 0 ? 0 : 2,
+            ),
     );
     _interval = TextEditingController(text: '${e?.interval ?? 1}');
     _custom = TextEditingController(text: e?.customLabel ?? '');
-    _type = e?.type ?? TxType.expense;
+    _type = e?.type == TxType.income ? TxType.income : TxType.expense;
     _category = e?.category ?? Category.bills;
     _freq = e?.frequency ?? RecurFreq.monthly;
     _accountId = e?.accountId ?? widget.store.accounts.first.id;
@@ -608,11 +718,30 @@ class _RuleEditorState extends State<_RuleEditor> {
     super.dispose();
   }
 
+  String _accountName(String id) {
+    for (final a in widget.store.accounts) {
+      if (a.id == id) return a.name;
+    }
+    return 'account';
+  }
+
+  void _setType(TxType next) {
+    if (_type == next) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _type = next;
+      if (_type != TxType.income && _category == Category.salary) {
+        _category = Category.bills;
+      }
+    });
+  }
+
   Future<void> _pickDate(bool isStart) async {
+    HapticFeedback.selectionClick();
     final picked = await showDatePicker(
       context: context,
       initialDate: (isStart ? _start : _end) ?? DateTime.now(),
-      firstDate: DateTime(2000),
+      firstDate: DateTime(2020),
       lastDate: DateTime(2100),
     );
     if (picked == null) return;
@@ -628,7 +757,7 @@ class _RuleEditorState extends State<_RuleEditor> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           behavior: SnackBarBehavior.floating,
-          content: Text('Enter a title and an amount above 0'),
+          content: Text('Enter a title and an amount greater than 0'),
         ),
       );
       return;
@@ -643,6 +772,7 @@ class _RuleEditorState extends State<_RuleEditor> {
       return;
     }
 
+    HapticFeedback.mediumImpact();
     setState(() => _saving = true);
     final paise = (amount * 100).round();
     final custom = _custom.text.trim();
@@ -691,6 +821,12 @@ class _RuleEditorState extends State<_RuleEditor> {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final editing = widget.existing != null;
+    final isSpent = _type == TxType.expense;
+    const Color amountAccent = _kWhiteAccent;
+
+    final visibleCategories = Category.values
+        .where((c) => c != Category.salary || _type == TxType.income)
+        .toList();
 
     return AppSheet(
       title: editing ? 'Edit rule' : 'New recurring rule',
@@ -700,164 +836,901 @@ class _RuleEditorState extends State<_RuleEditor> {
       icon: Icons.autorenew_rounded,
       footer: SizedBox(
         width: double.infinity,
-        height: 48,
-        child: FilledButton(
-          style: FilledButton.styleFrom(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+        height: 50,
+        child: TactilePress(
+          pressedScale: 0.975,
+          onTap: _saving ? null : _save,
+          child: FilledButton(
+            onPressed: _saving ? null : _save,
+            style: FilledButton.styleFrom(
+              backgroundColor: _kTealDark,
+              foregroundColor: _kWhiteAccent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
-          ),
-          onPressed: _saving ? null : _save,
-          child: Text(
-            _saving ? 'Saving…' : (editing ? 'Save changes' : 'Create rule'),
+            child: _saving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      color: _kWhiteAccent,
+                    ),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.check_rounded,
+                        size: 18,
+                        color: _kWhiteAccent,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        editing ? 'Save changes' : 'Create rule',
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.1,
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _RuleTypeBar(selected: _type, onChanged: _setType),
+          const SizedBox(height: 16),
+
+          Container(
+            padding: const EdgeInsets.fromLTRB(18, 15, 18, 16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [_kTealLight, _kTealDark],
+              ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: _kWhiteAccent.withValues(alpha: 0.28)),
+              boxShadow: [
+                BoxShadow(
+                  color: _kTealDark.withValues(alpha: 0.18),
+                  blurRadius: 18,
+                  offset: const Offset(0, 7),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    SpringBadgePop(
+                      activeKey: _type,
+                      child: Text(
+                        isSpent ? 'RECURRING SPENT' : 'RECURRING RECEIVED',
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.1,
+                          color: _kCreamText.withValues(alpha: 0.72),
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 3.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _kWhiteAccent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        recurLabel(
+                          _freq,
+                          int.tryParse(_interval.text.trim()) ?? 1,
+                        ),
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: _kWhiteAccent,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    const Text(
+                      '₹',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        color: _kWhiteAccent,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _amount,
+                        autofocus: !editing,
+                        cursorColor: amountAccent,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                        ],
+                        style: const TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.8,
+                          color: _kWhiteAccent,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          filled: false,
+                          isDense: true,
+                          hintText: '0',
+                          hintStyle: TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.w800,
+                            color: _kWhiteAccent.withValues(alpha: 0.35),
+                          ),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 6,
+                  children: [
+                    for (final preset in [100, 500, 1000, 2500, 5000])
+                      TactilePress(
+                        pressedScale: 0.93,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          setState(() => _amount.text = '$preset');
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          curve: Curves.easeOutBack,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10.5,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _amount.text.trim() == '$preset'
+                                ? _kWhiteAccent
+                                : _kWhiteAccent.withValues(alpha: 0.09),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: _kWhiteAccent.withValues(alpha: 0.28),
+                            ),
+                          ),
+                          child: Text(
+                            '₹$preset',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: _amount.text.trim() == '$preset'
+                                  ? _kTealDark
+                                  : _kWhiteAccent,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 18),
+
+          const _RuleSectionHeading(title: 'DESCRIPTION', trailing: 'Required'),
           TextField(
             controller: _title,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Title',
-              hintText: 'Rent, Salary, Netflix…',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: s.onSurface,
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Amount',
-              prefixText: '₹ ',
-            ),
-          ),
-          const SizedBox(height: 20),
-          const SheetSection(label: 'Direction'),
-          SegmentedButton<TxType>(
-            segments: const [
-              ButtonSegment(
-                value: TxType.expense,
-                label: Text('Spent'),
-                icon: Icon(Icons.north_east_rounded, size: 16),
+            cursorColor: _kTealLight,
+            decoration: InputDecoration(
+              hintText: 'e.g. Rent, Salary, Netflix',
+              hintStyle: TextStyle(
+                fontWeight: FontWeight.w400,
+                color: s.onSurfaceVariant.withValues(alpha: 0.65),
               ),
-              ButtonSegment(
-                value: TxType.income,
-                label: Text('Received'),
-                icon: Icon(Icons.south_west_rounded, size: 16),
+              prefixIcon: const Icon(
+                Icons.edit_note_rounded,
+                size: 21,
+                color: _kTealLight,
               ),
-            ],
-            selected: {_type},
-            onSelectionChanged: (v) => setState(() {
-              _type = v.first;
-              if (!editing) {
-                _category = _type == TxType.income
-                    ? Category.salary
-                    : Category.bills;
-              }
-            }),
-          ),
-          const SizedBox(height: 20),
-          const SheetSection(label: 'Category'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final c in Category.values)
-                ChoiceChip(
-                  selected: _category == c,
-                  onSelected: (_) => setState(() => _category = c),
-                  avatar: Icon(
-                    c.icon,
-                    size: 15,
-                    color: _category == c ? s.onPrimaryContainer : c.color,
-                  ),
-                  label: Text(c.label),
+              filled: true,
+              fillColor: s.surfaceContainerLow,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 14,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(
+                  color: s.outlineVariant.withValues(alpha: 0.8),
                 ),
-            ],
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(
+                  color: s.outlineVariant.withValues(alpha: 0.8),
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: const BorderSide(color: _kTealLight, width: 1.5),
+              ),
+            ),
           ),
+
+          const SizedBox(height: 18),
+
+          _RuleSectionHeading(
+            title: 'ACCOUNT',
+            trailing: _accountName(_accountId),
+          ),
+          SizedBox(
+            height: 68,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: widget.store.accounts.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 9),
+              itemBuilder: (context, index) {
+                final a = widget.store.accounts[index];
+                final selected = a.id == _accountId;
+                final st = styleFor(a.styleKey);
+                final bal = widget.store.balanceNow(a.id);
+
+                return TactilePress(
+                  pressedScale: 0.95,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _accountId = a.id);
+                  },
+                  child: AnimatedScale(
+                    scale: selected ? 1.02 : 1.0,
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutBack,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 170),
+                      curve: Curves.easeOutCubic,
+                      width: 148,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: selected
+                            ? const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [_kTealLight, _kTealDark],
+                              )
+                            : null,
+                        color: selected ? null : s.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: selected
+                              ? _kWhiteAccent.withValues(alpha: 0.45)
+                              : s.outlineVariant.withValues(alpha: 0.8),
+                          width: selected ? 1.2 : 1.0,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? _kWhiteAccent.withValues(alpha: 0.14)
+                                  : s.surfaceContainer,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              st.icon,
+                              size: 17,
+                              color: selected ? _kWhiteAccent : st.color,
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  a.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: selected
+                                        ? _kWhiteAccent
+                                        : s.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  formatRupees(bal / 100),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: selected
+                                        ? _kWhiteAccent.withValues(alpha: 0.82)
+                                        : s.onSurfaceVariant,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+
+          const SizedBox(height: 18),
+
+          _RuleSectionHeading(title: 'CATEGORY', trailing: _category.label),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: visibleCategories.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 2.35,
+            ),
+            itemBuilder: (context, index) {
+              final c = visibleCategories[index];
+              final selected = _category == c;
+              return TactilePress(
+                pressedScale: 0.94,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _category = c);
+                },
+                child: AnimatedScale(
+                  scale: selected ? 1.02 : 1.0,
+                  duration: const Duration(milliseconds: 170),
+                  curve: Curves.easeOutBack,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    curve: Curves.easeOutCubic,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: selected ? _kTealDark : s.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: selected
+                            ? _kWhiteAccent.withValues(alpha: 0.45)
+                            : s.outlineVariant.withValues(alpha: 0.8),
+                        width: selected ? 1.2 : 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? _kWhiteAccent.withValues(alpha: 0.14)
+                                : s.surfaceContainer,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(
+                            c.icon,
+                            size: 14.5,
+                            color: selected
+                                ? _kWhiteAccent
+                                : s.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            c.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: selected ? _kWhiteAccent : s.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+
           if (_category == Category.other) ...[
             const SizedBox(height: 12),
             TextField(
               controller: _custom,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Custom category name',
-                hintText: 'e.g. Subscription',
+              textCapitalization: TextCapitalization.words,
+              style: TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
+                color: s.onSurface,
+              ),
+              cursorColor: _kTealLight,
+              decoration: InputDecoration(
+                labelText: 'Custom label for "Other"',
+                hintText: 'e.g. Subscription, Society',
+                filled: true,
+                fillColor: s.surfaceContainerLow,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
             ),
           ],
-          const SizedBox(height: 20),
-          const SheetSection(label: 'Account'),
-          DropdownButtonFormField<String>(
-            initialValue: _accountId,
-            decoration: const InputDecoration(labelText: 'Posts to'),
-            items: [
-              for (final a in widget.store.accounts)
-                DropdownMenuItem(value: a.id, child: Text(a.name)),
-            ],
-            onChanged: (v) => setState(() => _accountId = v ?? _accountId),
+
+          const SizedBox(height: 18),
+
+          _RuleSectionHeading(
+            title: 'SCHEDULE',
+            trailing:
+                'Every ${_interval.text.trim().isEmpty ? '1' : _interval.text.trim()}',
           ),
-          const SizedBox(height: 20),
-          const SheetSection(label: 'Schedule'),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 3,
-                child: DropdownButtonFormField<RecurFreq>(
-                  initialValue: _freq,
-                  decoration: const InputDecoration(labelText: 'Repeats'),
-                  items: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: s.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: s.outlineVariant.withValues(alpha: 0.8),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 7,
+                  children: [
                     for (final f in RecurFreq.values)
-                      DropdownMenuItem(value: f, child: Text(recurLabel(f, 1))),
+                      TactilePress(
+                        pressedScale: 0.94,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          setState(() => _freq = f);
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _freq == f
+                                ? _kTealDark
+                                : s.surfaceContainerLowest,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: _freq == f
+                                  ? _kWhiteAccent.withValues(alpha: 0.45)
+                                  : s.outlineVariant.withValues(alpha: 0.8),
+                            ),
+                          ),
+                          child: Text(
+                            recurLabel(f, 1),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: _freq == f ? _kWhiteAccent : s.onSurface,
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
-                  onChanged: (v) => setState(() => _freq = v ?? _freq),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: TextField(
-                  controller: _interval,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Every'),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Repeat interval',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: s.onSurface,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 84,
+                      child: TextField(
+                        controller: _interval,
+                        textAlign: TextAlign.center,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        onChanged: (_) => setState(() {}),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: s.onSurface,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 9,
+                          ),
+                          filled: true,
+                          fillColor: s.surfaceContainerLowest,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: s.outlineVariant),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: s.outlineVariant),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: _kTealLight,
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+
           const SizedBox(height: 14),
-          SheetPickerRow(
-            icon: Icons.event_outlined,
-            label: 'First occurrence',
-            value: formatDay(_start),
+
+          TactilePress(
+            pressedScale: 0.985,
             onTap: () => _pickDate(true),
-          ),
-          SheetPickerRow(
-            icon: Icons.event_busy_outlined,
-            label: 'Stop after',
-            value: _end == null ? 'Never' : formatDay(_end!),
-            onTap: () => _pickDate(false),
-            trailing: _end == null
-                ? null
-                : IconButton(
-                    visualDensity: VisualDensity.compact,
-                    tooltip: 'Clear',
-                    onPressed: () => setState(() => _end = null),
-                    icon: Icon(
-                      Icons.close_rounded,
-                      size: 17,
-                      color: s.onSurfaceVariant,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: s.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: s.outlineVariant.withValues(alpha: 0.8),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: s.surfaceContainer,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: const Icon(
+                      Icons.event_available_rounded,
+                      size: 16,
+                      color: _kTealLight,
                     ),
                   ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'FIRST OCCURRENCE',
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.9,
+                            color: s.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        SpringBadgePop(
+                          activeKey: formatDay(_start),
+                          child: Text(
+                            formatDay(_start),
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: s.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: s.surfaceContainer,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Text(
+                      'Change',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: _kTealLight,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 8),
+
+          const SizedBox(height: 10),
+
+          TactilePress(
+            pressedScale: 0.985,
+            onTap: () => _pickDate(false),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: s.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: s.outlineVariant.withValues(alpha: 0.8),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: s.surfaceContainer,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: const Icon(
+                      Icons.event_busy_rounded,
+                      size: 16,
+                      color: _kTealLight,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'STOP AFTER',
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.9,
+                            color: s.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        SpringBadgePop(
+                          activeKey: _end == null ? 'Never' : formatDay(_end!),
+                          child: Text(
+                            _end == null ? 'Never' : formatDay(_end!),
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: s.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_end != null)
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: 'Clear end date',
+                      onPressed: () => setState(() => _end = null),
+                      icon: Icon(
+                        Icons.close_rounded,
+                        size: 17,
+                        color: s.onSurfaceVariant,
+                      ),
+                    )
+                  else
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: s.surfaceContainer,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Text(
+                        'Set date',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: _kTealLight,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
           const SheetNote(
             icon: Icons.history_rounded,
             text:
                 'Missed occurrences post automatically with their correct past dates the next time you open the app.',
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RuleTypeBar extends StatelessWidget {
+  const _RuleTypeBar({required this.selected, required this.onChanged});
+
+  final TxType selected;
+  final ValueChanged<TxType> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    const items = [
+      (TxType.expense, 'Spent', Icons.north_east_rounded),
+      (TxType.income, 'Received', Icons.south_west_rounded),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: s.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: s.outlineVariant.withValues(alpha: 0.75)),
+      ),
+      child: Row(
+        children: [
+          for (final item in items)
+            Expanded(
+              child: TactilePress(
+                pressedScale: 0.95,
+                onTap: () => onChanged(item.$1),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 190),
+                  curve: Curves.easeOutBack,
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    color: selected == item.$1
+                        ? _kTealDark
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AnimatedScale(
+                        scale: selected == item.$1 ? 1.08 : 1.0,
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeOutBack,
+                        child: Icon(
+                          item.$3,
+                          size: 15,
+                          color: selected == item.$1
+                              ? _kWhiteAccent
+                              : s.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        item.$2,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: selected == item.$1
+                              ? _kWhiteAccent
+                              : s.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RuleSectionHeading extends StatelessWidget {
+  const _RuleSectionHeading({required this.title, this.trailing});
+
+  final String title;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(left: 2, right: 2, bottom: 8),
+      child: Row(
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.0,
+              color: s.onSurfaceVariant,
+            ),
+          ),
+          if (trailing != null) ...[
+            const Spacer(),
+            SpringBadgePop(
+              activeKey: trailing!,
+              child: Text(
+                trailing!,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: _kTealLight,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -884,16 +1757,16 @@ class _DeleteOption extends StatelessWidget {
     final s = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
-      child: Material(
-        color: recommended ? s.errorContainer : s.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(13),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(13),
-          onTap: onTap,
+      child: TactilePress(
+        pressedScale: 0.975,
+        onTap: onTap,
+        child: Material(
+          color: recommended ? s.errorContainer : s.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(14),
           child: Container(
             padding: const EdgeInsets.all(13),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: recommended
                     ? s.error.withValues(alpha: 0.4)

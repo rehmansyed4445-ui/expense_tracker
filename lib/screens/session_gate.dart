@@ -13,7 +13,6 @@ class SessionGate extends StatefulWidget {
   const SessionGate({super.key, required this.store, required this.auth});
   final ExpenseStore store;
   final AuthService auth;
-
   @override
   State<SessionGate> createState() => _SessionGateState();
 }
@@ -44,6 +43,8 @@ class _SessionGateState extends State<SessionGate> {
   @override
   void dispose() {
     widget.auth.removeListener(_onAuth);
+    // Stop pushing to the previous account once the gate leaves the tree.
+    widget.store.detachCloud();
     super.dispose();
   }
 
@@ -59,17 +60,15 @@ class _SessionGateState extends State<SessionGate> {
     final identity = _identity;
     final fresh = widget.auth.justSignedIn;
     if (_resolvedIdentity == identity && !fresh) return;
-
     _evaluating = true;
     if (mounted) setState(() => _gate = _Gate.checking);
-
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
       _owner = prefs.getString(_kOwner);
       _ownerLabel = prefs.getString(_kOwnerLabel);
       _seen = (prefs.getStringList(_kSeen) ?? []).toSet();
       final lastCloud = prefs.getString(_kLastCloud);
-
       final hasLocal = widget.store.hasAnyData;
       final ownerSet = _owner != null && _owner!.isNotEmpty;
 
@@ -87,7 +86,12 @@ class _SessionGateState extends State<SessionGate> {
         return;
       }
 
-      final uid = widget.auth.uid!;
+      final uid = widget.auth.uid;
+      if (uid == null) {
+        // Signed out while we were awaiting — nothing to sync.
+        widget.store.detachCloud();
+        return;
+      }
 
       if (hasLocal && ownerSet && _owner != uid) {
         widget.store.detachCloud();
@@ -95,14 +99,12 @@ class _SessionGateState extends State<SessionGate> {
         setState(() => _gate = _Gate.accountSwitch);
         return;
       }
-
       if (hasLocal && widget.store.hasPendingChanges && lastCloud == uid) {
         widget.store.detachCloud();
         if (!mounted) return;
         setState(() => _gate = _Gate.mergeChoice);
         return;
       }
-
       await _syncAs(uid);
       await _remember(uid, prefs);
       _resolvedIdentity = identity;
@@ -144,7 +146,11 @@ class _SessionGateState extends State<SessionGate> {
 
   Future<void> _finishSignIn({required bool wipeFirst}) async {
     setState(() => _busy = true);
-    final uid = widget.auth.uid!;
+    final uid = widget.auth.uid;
+    if (uid == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     if (wipeFirst) {
       await widget.store.replaceAllData(
         accounts: const [],
@@ -169,8 +175,11 @@ class _SessionGateState extends State<SessionGate> {
   /// merge = union, cloud = discard device edits, device = overwrite cloud.
   Future<void> _resolveMerge(String mode) async {
     setState(() => _busy = true);
-    final uid = widget.auth.uid!;
-
+    final uid = widget.auth.uid;
+    if (uid == null) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     if (mode == 'cloud') {
       await widget.store.replaceAllData(
         accounts: const [],
@@ -188,7 +197,6 @@ class _SessionGateState extends State<SessionGate> {
     } else {
       await _syncAs(uid);
     }
-
     final prefs = await SharedPreferences.getInstance();
     await _remember(uid, prefs);
     _resolvedIdentity = _identity;
@@ -236,7 +244,8 @@ class _SessionGateState extends State<SessionGate> {
           icon: Icons.switch_account_rounded,
           title: 'Different account detected',
           message:
-              'This device holds data from ${_ownerLabel ?? 'another account'}.\n\nYou are signing in as ${widget.auth.email ?? 'your account'}.',
+              'This device holds data from ${_ownerLabel ?? 'another account'}.\n'
+              'You are signing in as ${widget.auth.email ?? 'your account'}.',
           options: [
             _Choice(
               title: 'Keep this data',
@@ -247,7 +256,8 @@ class _SessionGateState extends State<SessionGate> {
             _Choice(
               title: 'Start fresh',
               subtitle:
-                  'Clear this device and load the new account’s cloud copy. The other account keeps its own data.',
+                  'Clear this device and load the new account’s cloud copy. '
+                  'The other account keeps its own data.',
               onTap: () => _finishSignIn(wipeFirst: true),
             ),
           ],
@@ -258,7 +268,8 @@ class _SessionGateState extends State<SessionGate> {
           icon: Icons.person_outline_rounded,
           title: 'You already have data here',
           message:
-              'This device holds data from ${_ownerLabel ?? 'a signed-in account'}.\n\nGuest mode keeps everything on this device only.',
+              'This device holds data from ${_ownerLabel ?? 'a signed-in account'}.\n'
+              'Guest mode keeps everything on this device only.',
           options: [
             _Choice(
               title: 'Keep viewing this data',
@@ -269,7 +280,8 @@ class _SessionGateState extends State<SessionGate> {
             _Choice(
               title: 'Start a fresh guest session',
               subtitle:
-                  'Clears this device. That account’s data stays in its cloud — sign back in to restore it.',
+                  'Clears this device. That account’s data stays in its cloud '
+                  '— sign back in to restore it.',
               onTap: () => _resolveGuest(wipe: true),
             ),
           ],
@@ -280,25 +292,30 @@ class _SessionGateState extends State<SessionGate> {
           icon: Icons.merge_type_rounded,
           title: 'You made changes offline',
           message:
-              'This device has edits that were never synced to ${widget.auth.email ?? 'your account'}.\n\nChoose how to bring the two copies together.',
+              'This device has edits that were never synced to '
+              '${widget.auth.email ?? 'your account'}.\n'
+              'Choose how to bring the two copies together.',
           options: [
             _Choice(
               title: 'Combine both copies',
               subtitle:
-                  'Keeps every entry from the device and the cloud. Nothing is lost — recommended.',
+                  'Keeps every entry from the device and the cloud. '
+                  'Nothing is lost — recommended.',
               primary: true,
               onTap: () => _resolveMerge('merge'),
             ),
             _Choice(
               title: 'Use the cloud copy',
               subtitle:
-                  'Discards the offline edits on this device and restores what is stored in your account.',
+                  'Discards the offline edits on this device and restores '
+                  'what is stored in your account.',
               onTap: () => _resolveMerge('cloud'),
             ),
             _Choice(
               title: 'Use this device',
               subtitle:
-                  'Replaces the cloud copy with exactly what is on this device right now.',
+                  'Replaces the cloud copy with exactly what is on this '
+                  'device right now.',
               onTap: () => _resolveMerge('device'),
             ),
           ],
@@ -332,7 +349,6 @@ class _Choice {
 class _Paper extends StatelessWidget {
   const _Paper({required this.children});
   final List<Widget> children;
-
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
@@ -353,7 +369,6 @@ class _Paper extends StatelessWidget {
 
 class _Checking extends StatelessWidget {
   const _Checking();
-
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
@@ -396,7 +411,6 @@ class _ChoiceScreen extends StatelessWidget {
     required this.message,
     required this.options,
   });
-
   final bool busy;
   final IconData icon;
   final String title;
@@ -514,7 +528,6 @@ class _Welcome extends StatelessWidget {
     required this.syncResult,
     required this.onContinue,
   });
-
   final bool returning;
   final String name;
   final String? syncResult;

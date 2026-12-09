@@ -1,8 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
-import '../models/account.dart';
-import '../models/recurring.dart';
-import '../models/transaction.dart';
-import '../models/upcoming.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'backup_service.dart';
 
 /// One document per user holding the whole app state.
@@ -32,31 +28,8 @@ class CloudService {
     if (!snap.exists) return null;
     final d = snap.data();
     if (d == null) return null;
-    try {
-      return BackupSnapshot(
-        accounts: [
-          for (final e in (d['accounts'] as List? ?? []))
-            Account.fromJson(Map<String, dynamic>.from(e as Map)),
-        ],
-        transactions: [
-          for (final e in (d['transactions'] as List? ?? []))
-            Transaction.fromJson(Map<String, dynamic>.from(e as Map)),
-        ],
-        upcoming: [
-          for (final e in (d['upcoming'] as List? ?? []))
-            Upcoming.fromJson(Map<String, dynamic>.from(e as Map)),
-        ],
-        budgets: (d['budgets'] as Map? ?? {}).map(
-          (k, v) => MapEntry(k.toString(), (v as num).round()),
-        ),
-        recurring: [
-          for (final e in (d['recurring'] as List? ?? []))
-            RecurringRule.fromJson(Map<String, dynamic>.from(e as Map)),
-        ],
-        exportedAt: DateTime.tryParse('${d['exportedAt']}') ?? DateTime.now(),
-      );
-    } catch (e) {
-      return null;
-    }
+    // Reuse the tolerant backup parser: a single malformed value can never
+    // throw and cause the cloud copy to be treated as empty.
+    return BackupSnapshot.fromJson(d);
   }
 }

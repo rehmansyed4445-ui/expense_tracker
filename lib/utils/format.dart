@@ -5,11 +5,13 @@ final _whole = NumberFormat.currency(
   symbol: '₹',
   decimalDigits: 0,
 );
+
 final _exact = NumberFormat.currency(
   locale: 'en_IN',
   symbol: '₹',
   decimalDigits: 2,
 );
+
 final _dayFormat = DateFormat('d MMM yyyy');
 
 /// Formats rupees, e.g. 25050 paise -> "₹250" (or "₹250.50" when [exact]).

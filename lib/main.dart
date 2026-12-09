@@ -13,7 +13,6 @@ import 'screens/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -23,7 +22,6 @@ Future<void> main() async {
       systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );
-
   // Only enough to draw the first frame — everything heavy now happens
   // inside the app, in parallel with the splash animation.
   runApp(const BootApp());
@@ -37,7 +35,6 @@ class _AppDeps {
 
 class BootApp extends StatefulWidget {
   const BootApp({super.key});
-
   @override
   State<BootApp> createState() => _BootAppState();
 }
@@ -55,23 +52,18 @@ class _BootAppState extends State<BootApp> {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
-
     final storage = TransactionStorage();
     await storage.migrateFromPrefsIfNeeded();
-
     final store = ExpenseStore(storage);
     await store.load();
     await store.loadRecurring();
     await store.prepareSyncSafety();
     await store.materializeRecurring();
-
     final auth = AuthService();
     await auth.initialize();
-
     await NotificationService.instance.init();
     store.addListener(() => NotificationService.instance.scheduleSoon(store));
     await NotificationService.instance.schedule(store);
-
     return _AppDeps(store: store, auth: auth);
   }
 
@@ -85,6 +77,23 @@ class _BootAppState extends State<BootApp> {
       home: FutureBuilder<_AppDeps>(
         future: _initFuture,
         builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Scaffold(
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Text(
+                    'Spendora could not start.\n${snapshot.error}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
           final deps = snapshot.data;
           return SplashScreen(
             ready: deps != null,
@@ -100,7 +109,6 @@ class ExpenseApp extends StatefulWidget {
   const ExpenseApp({super.key, required this.store, required this.auth});
   final ExpenseStore store;
   final AuthService auth;
-
   @override
   State<ExpenseApp> createState() => _ExpenseAppState();
 }

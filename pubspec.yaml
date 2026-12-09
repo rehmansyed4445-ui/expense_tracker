@@ -27,6 +27,7 @@ dependencies:
   flutter_timezone: 4.1.0
   pdf: 3.11.1
   printing: 5.13.4
+  home_widget: ^0.10.0
 
 dev_dependencies:
   flutter_test:

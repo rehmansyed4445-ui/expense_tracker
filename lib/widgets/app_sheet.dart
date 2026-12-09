@@ -9,7 +9,8 @@ Future<T?> showAppSheet<T>({
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    enableDrag: false,
+    enableDrag: true,
+    isDismissible: true,
     backgroundColor: Colors.transparent,
     barrierColor: Colors.black.withValues(alpha: 0.38),
     builder: builder,
@@ -34,28 +35,34 @@ class AppSheet extends StatelessWidget {
   final Widget? footer;
   final double maxFactor;
 
+  /// Explicit pop. maybePop would re-enter the PopScope guard below
+  /// and the sheet would never dismiss.
+  static void dismiss(BuildContext context) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final nav = Navigator.of(context);
+    if (nav.canPop()) nav.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    final mq = MediaQuery.of(context);
-    final keyboard = mq.viewInsets.bottom;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final maxHeight = MediaQuery.sizeOf(context).height * maxFactor;
 
     return PopScope(
-      canPop: false,
+      // Keyboard up: back dismisses the keyboard only.
+      // Keyboard down: framework handles back, barrier tap and drag.
+      canPop: keyboard == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (keyboard > 0) {
-          FocusManager.instance.primaryFocus?.unfocus();
-          return;
-        }
-        Navigator.of(context).maybePop();
+        FocusManager.instance.primaryFocus?.unfocus();
       },
       child: AnimatedPadding(
         duration: const Duration(milliseconds: 160),
         curve: Curves.easeOut,
         padding: EdgeInsets.only(bottom: keyboard),
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: mq.size.height * maxFactor),
+          constraints: BoxConstraints(maxHeight: maxHeight),
           child: Container(
             decoration: BoxDecoration(
               color: s.surface,
@@ -128,12 +135,7 @@ class AppSheet extends StatelessWidget {
                       IconButton(
                         visualDensity: VisualDensity.compact,
                         tooltip: 'Close',
-                        onPressed: () {
-                          if (keyboard > 0) {
-                            FocusManager.instance.primaryFocus?.unfocus();
-                          }
-                          Navigator.of(context).maybePop();
-                        },
+                        onPressed: () => dismiss(context),
                         icon: Icon(
                           Icons.close_rounded,
                           size: 20,

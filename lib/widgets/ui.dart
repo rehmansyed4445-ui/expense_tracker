@@ -1,6 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+const Color _kTealDark = Color(0xFF083A33);
+const Color _kTealLight = Color(0xFF10544A);
+const Color _kMintAccent = Color(0xFF83C7AC);
 
 /// Bottom sheet frame: title, optional subtitle and a close button.
 class SheetFrame extends StatelessWidget {
@@ -41,6 +46,7 @@ class SheetFrame extends StatelessWidget {
                         title,
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
                         ),
                       ),
                       if (subtitle != null)
@@ -53,10 +59,20 @@ class SheetFrame extends StatelessWidget {
                     ],
                   ),
                 ),
-                IconButton.filledTonal(
-                  tooltip: 'Close',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
+                Pressable(
+                  pressedScale: 0.88,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    Navigator.of(context).pop();
+                  },
+                  child: IconButton.filledTonal(
+                    tooltip: 'Close',
+                    onPressed: () {
+                      HapticFeedback.selectionClick();
+                      Navigator.of(context).pop();
+                    },
+                    icon: const Icon(Icons.close_rounded),
+                  ),
                 ),
               ],
             ),
@@ -85,34 +101,46 @@ class AppDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Dialog(
-      backgroundColor: theme.colorScheme.surfaceContainerHigh,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutBack,
+      builder: (context, t, child) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.scale(
+          scale: (0.94 + 0.06 * t).clamp(0.0, 1.05),
+          child: child,
+        ),
+      ),
+      child: Dialog(
+        backgroundColor: theme.colorScheme.surfaceContainerHigh,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Flexible(child: SingleChildScrollView(child: content)),
-            if (actions.isNotEmpty) ...[
-              const SizedBox(height: 18),
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: 8,
-                runSpacing: 8,
-                children: actions,
-              ),
+              const SizedBox(height: 14),
+              Flexible(child: SingleChildScrollView(child: content)),
+              if (actions.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: actions,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -160,32 +188,39 @@ class _Toast extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Positioned(
       left: 16,
       right: 16,
       bottom: 112,
       child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic,
+        tween: Tween(begin: 0.0, end: 1.0),
+        duration: const Duration(milliseconds: 360),
+        curve: Curves.easeOutBack,
         builder: (_, t, child) => Opacity(
-          opacity: t.clamp(0.0, 1.0).toDouble(),
+          opacity: t.clamp(0.0, 1.0),
           child: Transform.translate(
-            offset: Offset(0, (1 - t) * 30),
-            child: child,
+            offset: Offset(0, (1.0 - t) * 28),
+            child: Transform.scale(
+              scale: (0.95 + 0.05 * t).clamp(0.0, 1.05),
+              child: child,
+            ),
           ),
         ),
         child: Material(
           color: Colors.transparent,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
+            padding: const EdgeInsets.fromLTRB(18, 9, 9, 9),
             decoration: BoxDecoration(
-              color: scheme.inverseSurface,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [_kTealLight, _kTealDark],
+              ),
               borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: _kMintAccent.withValues(alpha: 0.28)),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.25),
+                  color: _kTealDark.withValues(alpha: 0.28),
                   blurRadius: 20,
                   offset: const Offset(0, 8),
                 ),
@@ -193,12 +228,22 @@ class _Toast extends StatelessWidget {
             ),
             child: Row(
               children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  margin: const EdgeInsets.only(right: 10),
+                  decoration: const BoxDecoration(
+                    color: _kMintAccent,
+                    shape: BoxShape.circle,
+                  ),
+                ),
                 Expanded(
                   child: Text(
                     message,
-                    style: TextStyle(
-                      color: scheme.onInverseSurface,
+                    style: const TextStyle(
+                      color: Colors.white,
                       fontWeight: FontWeight.w600,
+                      fontSize: 13,
                     ),
                   ),
                 ),
@@ -207,8 +252,8 @@ class _Toast extends StatelessWidget {
                     onPressed: onAction,
                     child: Text(
                       actionLabel!,
-                      style: TextStyle(
-                        color: scheme.inversePrimary,
+                      style: const TextStyle(
+                        color: _kMintAccent,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -222,12 +267,18 @@ class _Toast extends StatelessWidget {
   }
 }
 
-/// Gives any tappable widget a small press-in animation.
+/// Gives any tappable widget a tactile spring press-in and release animation.
 class Pressable extends StatefulWidget {
-  const Pressable({super.key, required this.child, this.onTap});
+  const Pressable({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.pressedScale = 0.94,
+  });
 
   final Widget child;
   final VoidCallback? onTap;
+  final double pressedScale;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -244,9 +295,9 @@ class _PressableState extends State<Pressable> {
       onTapUp: (_) => setState(() => _down = false),
       onTap: widget.onTap,
       child: AnimatedScale(
-        scale: _down ? 0.93 : 1,
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOut,
+        scale: _down ? widget.pressedScale : 1.0,
+        duration: const Duration(milliseconds: 130),
+        curve: _down ? Curves.easeOutCubic : Curves.easeOutBack,
         child: widget.child,
       ),
     );

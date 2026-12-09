@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../state/expense_store.dart';
 import '../widgets/app_surfaces.dart';
 import '../widgets/home_header.dart';
@@ -20,55 +21,57 @@ class DashboardView extends StatefulWidget {
 }
 
 class _DashboardViewState extends State<DashboardView> {
-  final _ctrl = ScrollController();
+  final ScrollController _ctrl = ScrollController();
+  final ValueNotifier<bool> _scrolled = ValueNotifier<bool>(false);
   bool _railOpen = true;
-  bool _manual = false;
-  double _last = 0;
+  late String _scopeKey;
 
   @override
   void initState() {
     super.initState();
+    _scopeKey = _buildScopeKey(widget.store);
     _ctrl.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(covariant DashboardView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextKey = _buildScopeKey(widget.store);
+    if (nextKey != _scopeKey) {
+      _scopeKey = nextKey;
+      if (_ctrl.hasClients && _ctrl.offset > 0) {
+        _ctrl.animateTo(
+          0,
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    }
+  }
+
+  String _buildScopeKey(ExpenseStore store) {
+    return '${store.focusAccount?.id ?? 'all'}_${store.month.year}_${store.month.month}';
+  }
+
+  void _onScroll() {
+    if (!_ctrl.hasClients) return;
+    final next = _ctrl.offset > 6;
+    if (next != _scrolled.value) {
+      _scrolled.value = next;
+    }
   }
 
   @override
   void dispose() {
     _ctrl.removeListener(_onScroll);
     _ctrl.dispose();
+    _scrolled.dispose();
     super.dispose();
   }
 
-  void _onScroll() {
-    if (!_ctrl.hasClients) return;
-    final o = _ctrl.offset;
-    final delta = o - _last;
-    _last = o;
-
-    if (_manual) return;
-
-    // At the very top the rail always returns.
-    if (o <= 8) {
-      if (!_railOpen) setState(() => _railOpen = true);
-      return;
-    }
-    // Only a deliberate upward swipe past the threshold collapses it.
-    if (_railOpen && o > 72 && delta > 0) {
-      setState(() => _railOpen = false);
-    }
-    // A clear downward swipe brings it back without needing to reach top.
-    else if (!_railOpen && delta < -12 && o < 220) {
-      setState(() => _railOpen = true);
-    }
-  }
-
   void _toggleRail() {
-    setState(() {
-      _railOpen = !_railOpen;
-      _manual = true;
-    });
-    Future.delayed(const Duration(milliseconds: 1200), () {
-      if (mounted) _manual = false;
-    });
+    HapticFeedback.selectionClick();
+    setState(() => _railOpen = !_railOpen);
   }
 
   @override
@@ -81,51 +84,99 @@ class _DashboardViewState extends State<DashboardView> {
       listenable: store,
       builder: (context, _) {
         final txs = store.monthTransactions;
+        final showRail = _railOpen && store.accounts.isNotEmpty;
+        final compactMonth = !_railOpen;
+
+        // Exact height for MonthBar (48 / 44) + top/middle/bottom spacing + TransactionsHeader
+        final double pinnedSubHeaderExtent =
+            8.0 + (compactMonth ? 44.0 : 48.0) + 12.0 + 34.0 + 10.0;
 
         return Column(
           children: [
-            SizedBox(height: topInset),
-            HomeTopBar(store: store),
-            BalancePlate(store: store),
-            ClipRect(
-              child: AnimatedAlign(
-                duration: const Duration(milliseconds: 240),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                heightFactor: _railOpen ? 1.0 : 0.0,
-                child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 180),
-                  opacity: _railOpen ? 1.0 : 0.0,
-                  child: AccountRail(store: store),
+            // 1. Always-anchored App Bar + Account Section at the top
+            ValueListenableBuilder<bool>(
+              valueListenable: _scrolled,
+              builder: (context, isScrolled, child) => AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: EdgeInsets.only(top: topInset),
+                decoration: BoxDecoration(
+                  color: isScrolled ? s.surface : Colors.transparent,
+                  border: Border(
+                    bottom: BorderSide(
+                      color: isScrolled
+                          ? s.outlineVariant.withValues(alpha: 0.45)
+                          : Colors.transparent,
+                      width: 0.8,
+                    ),
+                  ),
                 ),
+                child: child,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  HomeTopBar(store: store),
+                  if (showRail) ...[
+                    AccountRail(store: store),
+                    const SizedBox(height: 8),
+                  ],
+                ],
               ),
             ),
-            AnimatedPadding(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutCubic,
-              padding: EdgeInsets.fromLTRB(16, _railOpen ? 8 : 2, 16, 0),
-              child: MonthBar(store: store, compact: !_railOpen),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-              child: TransactionsHeader(
-                store: store,
-                count: txs.length,
-                railOpen: _railOpen,
-                onToggleRail: _toggleRail,
-              ),
-            ),
-            Container(height: 1, color: s.outlineVariant),
+
+            // 2. Scrollable area: BalancePlate scrolls away, MonthBar + TransactionsHeader pin below AccountRail
             Expanded(
               child: AppScroll(
-                controller: _ctrl,
-                child: txs.isEmpty
-                    ? ListView(
-                        controller: _ctrl,
-                        physics: const AlwaysScrollableScrollPhysics(),
+                child: CustomScrollView(
+                  controller: _ctrl,
+                  physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
+                  ),
+                  slivers: [
+                    const SliverToBoxAdapter(child: SizedBox(height: 6)),
+                    SliverToBoxAdapter(child: BalancePlate(store: store)),
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _PinnedMonthAndHeaderDelegate(
+                        extent: pinnedSubHeaderExtent,
+                        builder: (context, overlapsContent) {
+                          return Container(
+                            decoration: BoxDecoration(
+                              color: overlapsContent
+                                  ? s.surface
+                                  : Colors.transparent,
+                              border: Border(
+                                bottom: BorderSide(
+                                  color: s.outlineVariant.withValues(
+                                    alpha: 0.7,
+                                  ),
+                                  width: 1,
+                                ),
+                              ),
+                            ),
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                MonthBar(store: store, compact: compactMonth),
+                                TransactionsHeader(
+                                  store: store,
+                                  count: txs.length,
+                                  railOpen: _railOpen,
+                                  onToggleRail: _toggleRail,
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    if (txs.isEmpty)
+                      SliverPadding(
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 150),
-                        children: [
-                          store.hasAccounts
+                        sliver: SliverToBoxAdapter(
+                          child: store.hasAccounts
                               ? const AppEmpty(
                                   icon: Icons.receipt_long_outlined,
                                   title: 'Nothing recorded this month',
@@ -133,30 +184,62 @@ class _DashboardViewState extends State<DashboardView> {
                                       'Tap + below to add your first entry for this period.',
                                 )
                               : WelcomePlate(store: store),
-                        ],
+                        ),
                       )
-                    : ListView.builder(
-                        controller: _ctrl,
-                        physics: const AlwaysScrollableScrollPhysics(),
+                    else
+                      SliverPadding(
                         padding: const EdgeInsets.fromLTRB(16, 10, 16, 150),
-                        itemCount: txs.length,
-                        itemBuilder: (context, i) {
-                          final tx = txs[i];
-                          return KeyedSubtree(
-                            key: ValueKey(tx.id),
-                            child: TransactionTile(
-                              tx: tx,
-                              onTap: () =>
-                                  openTransactionEditor(context, store, tx),
-                            ),
-                          );
-                        },
+                        sliver: SliverList.builder(
+                          itemCount: txs.length,
+                          itemBuilder: (context, i) {
+                            final tx = txs[i];
+                            return KeyedSubtree(
+                              key: ValueKey(tx.id),
+                              child: TransactionTile(
+                                tx: tx,
+                                onTap: () =>
+                                    openTransactionEditor(context, store, tx),
+                              ),
+                            );
+                          },
+                        ),
                       ),
+                  ],
+                ),
               ),
             ),
           ],
         );
       },
     );
+  }
+}
+
+class _PinnedMonthAndHeaderDelegate extends SliverPersistentHeaderDelegate {
+  _PinnedMonthAndHeaderDelegate({required this.extent, required this.builder});
+
+  final double extent;
+  final Widget Function(BuildContext context, bool overlapsContent) builder;
+
+  @override
+  double get minExtent => extent;
+
+  @override
+  double get maxExtent => extent;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return SizedBox.expand(
+      child: builder(context, overlapsContent || shrinkOffset > 0),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _PinnedMonthAndHeaderDelegate oldDelegate) {
+    return oldDelegate.extent != extent;
   }
 }

@@ -175,10 +175,13 @@ class RecurringRule {
     'createdAt': createdAt.toIso8601String(),
   };
 
+  static int _toInt(Object? v) =>
+      v is num ? v.round() : int.tryParse('$v') ?? 0;
+
   static RecurringRule fromJson(Map<String, dynamic> j) => RecurringRule(
     id: '${j['id']}',
     title: '${j['title']}',
-    amountPaise: (j['amountPaise'] as num).round(),
+    amountPaise: _toInt(j['amountPaise']),
     type: _txTypeFrom(j['type']),
     category: _categoryFrom(j['category']),
     customLabel: j['customLabel']?.toString(),

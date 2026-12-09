@@ -25,6 +25,46 @@ const Color _kTealLight = Color(0xFF10544A);
 const Color _kMintAccent = Color(0xFF83C7AC);
 const Color _kCreamText = Color(0xFFF7EFE0);
 
+class _TactileMotion extends StatefulWidget {
+  const _TactileMotion({
+    required this.child,
+    this.onTap,
+    this.onLongPress,
+    this.pressedScale = 0.96,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final double pressedScale;
+
+  @override
+  State<_TactileMotion> createState() => _TactileMotionState();
+}
+
+class _TactileMotionState extends State<_TactileMotion> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.onTap != null || widget.onLongPress != null;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: active ? (_) => setState(() => _pressed = true) : null,
+      onTapUp: active ? (_) => setState(() => _pressed = false) : null,
+      onTapCancel: active ? () => setState(() => _pressed = false) : null,
+      onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
+      child: AnimatedScale(
+        scale: _pressed ? widget.pressedScale : 1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: _pressed ? Curves.easeOutCubic : Curves.easeOutBack,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 class HomeTopBar extends StatelessWidget {
   const HomeTopBar({super.key, required this.store});
   final ExpenseStore store;
@@ -37,16 +77,16 @@ class HomeTopBar extends StatelessWidget {
       child: Row(
         children: [
           Tooltip(
-            message: 'Account & menu',
-            child: Material(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => Scaffold.of(context).openDrawer(),
+            message: 'Menu · ${store.scopeName}',
+            child: _TactileMotion(
+              pressedScale: 0.96,
+              onTap: () => Scaffold.of(context).openDrawer(),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 2,
+                    horizontal: 4,
                     vertical: 4,
                   ),
                   child: Row(
@@ -84,8 +124,12 @@ class _UpcomingPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final items = store.upcoming;
-    final limit = DateTime.now().add(const Duration(days: 3));
+    final now = DateTime.now();
+    final limit = now.add(const Duration(days: 3));
     final soon = items.where((u) => !u.dueDate.isAfter(limit)).toList();
+    final hasOverdue = soon.any(
+      (u) => u.dueDate.isBefore(now.subtract(const Duration(hours: 12))),
+    );
     final urgent = soon.isNotEmpty;
     final total = soon.fold<int>(0, (a, u) => a + u.amountPaise);
 
@@ -95,53 +139,85 @@ class _UpcomingPill extends StatelessWidget {
         ? formatRupees(total / 100)
         : '${items.length}';
 
+    final bgColor = !urgent
+        ? s.surfaceContainerLowest
+        : hasOverdue
+        ? s.errorContainer
+        : s.tertiaryContainer;
+    final fgColor = !urgent
+        ? s.onSurface
+        : hasOverdue
+        ? s.onErrorContainer
+        : s.onTertiaryContainer;
+    final accentColor = hasOverdue ? s.error : s.tertiary;
+
     return Tooltip(
       message: urgent
-          ? '${soon.first.title} due ${formatDay(soon.first.dueDate)}'
-          : 'Upcoming payments',
-      child: Material(
-        color: urgent ? s.tertiaryContainer : s.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
+          ? '${soon.first.title} · ${formatDay(soon.first.dueDate)}'
+          : items.isEmpty
+          ? 'No upcoming bills'
+          : '${items.length} upcoming bills',
+      child: _TactileMotion(
+        pressedScale: 0.93,
+        onTap: () => showUpcomingSheet(context, store),
+        child: Material(
+          color: bgColor,
           borderRadius: BorderRadius.circular(20),
-          onTap: () => showUpcomingSheet(context, store),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
             height: 36,
             padding: const EdgeInsets.symmetric(horizontal: 11),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                 color: urgent
-                    ? s.tertiary.withValues(alpha: 0.55)
+                    ? accentColor.withValues(alpha: 0.55)
                     : s.outlineVariant.withValues(alpha: 0.85),
               ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  urgent ? Icons.event_available_rounded : Icons.event_outlined,
-                  size: 15,
-                  color: urgent ? s.onTertiaryContainer : s.onSurfaceVariant,
+                AnimatedScale(
+                  scale: urgent ? 1.08 : 1.0,
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutBack,
+                  child: Icon(
+                    urgent
+                        ? Icons.event_available_rounded
+                        : Icons.event_outlined,
+                    size: 15,
+                    color: urgent ? fgColor : s.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: urgent ? s.onTertiaryContainer : s.onSurface,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  switchInCurve: Curves.easeOutBack,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, anim) => ScaleTransition(
+                    scale: Tween<double>(begin: 0.86, end: 1.0).animate(anim),
+                    child: FadeTransition(opacity: anim, child: child),
+                  ),
+                  child: Text(
+                    label,
+                    key: ValueKey(label),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: fgColor,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
                 if (urgent) ...[
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 6),
                   Container(
-                    width: 6,
-                    height: 6,
+                    width: 6.5,
+                    height: 6.5,
                     decoration: BoxDecoration(
-                      color: s.tertiary,
+                      color: accentColor,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -163,68 +239,88 @@ class _BellButton extends StatelessWidget {
     final s = Theme.of(context).colorScheme;
     return ValueListenableBuilder<int>(
       valueListenable: NotificationService.instance.badge,
-      builder: (context, count, _) => Tooltip(
-        message: count == 0 ? 'Notifications' : '$count scheduled',
-        child: InkResponse(
-          onTap: () => openNotifications(context),
-          radius: 22,
-          customBorder: const CircleBorder(),
-          child: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: s.surfaceContainerLowest,
-              border: Border.all(
-                color: s.outlineVariant.withValues(alpha: 0.85),
-              ),
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Icon(
-                  count > 0
-                      ? Icons.notifications_rounded
-                      : Icons.notifications_none_rounded,
-                  size: 19,
-                  color: count > 0 ? s.primary : s.onSurfaceVariant,
+      builder: (context, count, _) {
+        final active = count > 0;
+        return Tooltip(
+          message: active ? '$count scheduled notifications' : 'Notifications',
+          child: _TactileMotion(
+            pressedScale: 0.90,
+            onTap: () => openNotifications(context),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutBack,
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: active ? _kTealDark : s.surfaceContainerLowest,
+                border: Border.all(
+                  color: active
+                      ? _kMintAccent.withValues(alpha: 0.45)
+                      : s.outlineVariant.withValues(alpha: 0.85),
                 ),
-                if (count > 0)
-                  Positioned(
-                    right: 5,
-                    top: 5,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 3.5,
-                        vertical: 1,
-                      ),
-                      constraints: const BoxConstraints(minWidth: 14),
-                      decoration: BoxDecoration(
-                        color: s.primary,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: s.surfaceContainerLowest,
-                          width: 1.2,
-                        ),
-                      ),
-                      child: Text(
-                        count > 9 ? '9+' : '$count',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 8,
-                          height: 1.1,
-                          fontWeight: FontWeight.w800,
-                          color: s.onPrimary,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  AnimatedScale(
+                    scale: active ? 1.08 : 1.0,
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutBack,
+                    child: Icon(
+                      active
+                          ? Icons.notifications_rounded
+                          : Icons.notifications_none_rounded,
+                      size: 19,
+                      color: active ? _kMintAccent : s.onSurfaceVariant,
                     ),
                   ),
-              ],
+                  Positioned(
+                    right: 4,
+                    top: 4,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      switchInCurve: Curves.easeOutBack,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, anim) =>
+                          ScaleTransition(scale: anim, child: child),
+                      child: active
+                          ? Container(
+                              key: ValueKey<int>(count),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3.5,
+                                vertical: 1,
+                              ),
+                              constraints: const BoxConstraints(minWidth: 14),
+                              decoration: BoxDecoration(
+                                color: _kMintAccent,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: _kTealDark,
+                                  width: 1.2,
+                                ),
+                              ),
+                              child: Text(
+                                count > 99 ? '99+' : '$count',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 8,
+                                  height: 1.1,
+                                  fontWeight: FontWeight.w800,
+                                  color: _kTealDark,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                            )
+                          : const SizedBox.shrink(key: ValueKey('bell_empty')),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -236,10 +332,13 @@ class BalancePlate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
+    final balanceText = formatRupees(store.periodBalancePaise / 100);
+    final accountCount = store.accounts.length;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: Pressable(
+      child: _TactileMotion(
+        pressedScale: 0.985,
         onTap: () => openAccounts(context, store),
         child: Container(
           decoration: BoxDecoration(
@@ -279,22 +378,37 @@ class BalancePlate extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            store.scopeName.toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.2,
-                              color: _kCreamText.withValues(alpha: 0.72),
-                            ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 6,
+                                height: 6,
+                                margin: const EdgeInsets.only(right: 7),
+                                decoration: const BoxDecoration(
+                                  color: _kMintAccent,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              Flexible(
+                                child: Text(
+                                  store.scopeName.toUpperCase(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.2,
+                                    color: _kCreamText.withValues(alpha: 0.78),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
+                            horizontal: 8.5,
+                            vertical: 3.5,
                           ),
                           decoration: BoxDecoration(
                             color: _kMintAccent.withValues(alpha: 0.14),
@@ -307,14 +421,16 @@ class BalancePlate extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                'Accounts',
-                                style: TextStyle(
+                                accountCount > 0
+                                    ? 'Accounts · $accountCount'
+                                    : 'Accounts',
+                                style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w600,
                                   color: _kMintAccent,
                                 ),
                               ),
-                              Icon(
+                              const Icon(
                                 Icons.chevron_right_rounded,
                                 size: 13,
                                 color: _kMintAccent,
@@ -325,25 +441,41 @@ class BalancePlate extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        formatRupees(store.periodBalancePaise / 100),
-                        style: const TextStyle(
-                          color: _kCreamText,
-                          fontSize: 33,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -1.1,
-                          height: 1.05,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 240),
+                      switchInCurve: Curves.easeOutBack,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, anim) => FadeTransition(
+                        opacity: anim,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(0, 0.16),
+                            end: Offset.zero,
+                          ).animate(anim),
+                          child: child,
+                        ),
+                      ),
+                      child: FittedBox(
+                        key: ValueKey(balanceText),
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          balanceText,
+                          style: const TextStyle(
+                            color: _kCreamText,
+                            fontSize: 33,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -1.1,
+                            height: 1.05,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       store.isCurrentMonth
-                          ? 'Available balance'
+                          ? 'Available balance · ${DateFormat('MMM d').format(DateTime.now())}'
                           : 'Balance on ${formatDay(store.monthEnd)}',
                       style: TextStyle(
                         fontSize: 11.5,
@@ -423,6 +555,7 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
+    final formatted = formatRupees(paise / 100);
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -451,23 +584,36 @@ class _Stat extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            formatRupees(paise / 100),
-            style: TextStyle(
-              color: s.onSurface,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()],
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          switchInCurve: Curves.easeOutBack,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, anim) => FadeTransition(
+            opacity: anim,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.92, end: 1.0).animate(anim),
+              child: child,
+            ),
+          ),
+          child: FittedBox(
+            key: ValueKey(formatted),
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              formatted,
+              style: TextStyle(
+                color: s.onSurface,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ),
       ],
     );
     if (onTap == null) return body;
-    return Pressable(onTap: onTap!, child: body);
+    return _TactileMotion(pressedScale: 0.94, onTap: onTap!, child: body);
   }
 }
 
@@ -491,14 +637,12 @@ class AccountRail extends StatelessWidget {
           avatar: Container(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: focusId == null
-                  ? s.primary.withValues(alpha: 0.16)
-                  : s.primaryContainer,
+              color: focusId == null ? _kTealDark : s.primaryContainer,
             ),
             child: Icon(
               Icons.dashboard_outlined,
               size: 16,
-              color: focusId == null ? s.primary : s.onPrimaryContainer,
+              color: focusId == null ? _kMintAccent : s.onPrimaryContainer,
             ),
           ),
         ),
@@ -587,12 +731,16 @@ class _Chip extends StatelessWidget {
     final s = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: GestureDetector(
+      child: _TactileMotion(
+        pressedScale: 0.93,
+        onTap: onTap,
         onLongPress: onLongPress,
-        child: Pressable(
-          onTap: onTap,
+        child: AnimatedScale(
+          scale: selected ? 1.03 : 1.0,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutBack,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
+            duration: const Duration(milliseconds: 190),
             curve: Curves.easeOutCubic,
             width: 68,
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 5),
@@ -608,8 +756,8 @@ class _Chip extends StatelessWidget {
               boxShadow: selected
                   ? [
                       BoxShadow(
-                        color: s.primary.withValues(alpha: 0.10),
-                        blurRadius: 8,
+                        color: s.primary.withValues(alpha: 0.12),
+                        blurRadius: 10,
                         offset: const Offset(0, 3),
                       ),
                     ]
@@ -648,7 +796,8 @@ class _AddChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    return Pressable(
+    return _TactileMotion(
+      pressedScale: 0.93,
       onTap: onTap,
       child: Container(
         width: 68,
@@ -705,6 +854,7 @@ class MonthBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
+    final monthText = DateFormat('MMMM yyyy').format(store.month);
     return Container(
       height: compact ? 44 : 48,
       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -715,47 +865,100 @@ class MonthBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Previous month',
-            onPressed: () => store.changeMonth(-1),
-            icon: const Icon(Icons.chevron_left_rounded),
+          _TactileMotion(
+            pressedScale: 0.86,
+            onTap: () => store.changeMonth(-1),
+            child: IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: 'Previous month',
+              onPressed: () => store.changeMonth(-1),
+              icon: const Icon(Icons.chevron_left_rounded),
+            ),
           ),
           Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(10),
+            child: _TactileMotion(
+              pressedScale: 0.97,
               onTap: () => _pick(context),
-              child: Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      DateFormat('MMMM yyyy').format(store.month),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                        color: s.onSurface,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () => _pick(context),
+                child: Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        switchInCurve: Curves.easeOutBack,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, anim) => FadeTransition(
+                          opacity: anim,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0, 0.2),
+                              end: Offset.zero,
+                            ).animate(anim),
+                            child: child,
+                          ),
+                        ),
+                        child: Text(
+                          monthText,
+                          key: ValueKey(monthText),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                            color: s.onSurface,
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    Icon(
-                      Icons.calendar_month_outlined,
-                      size: 16,
-                      color: s.primary,
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.calendar_month_outlined,
+                        size: 16,
+                        color: s.primary,
+                      ),
+                      if (!store.isCurrentMonth) ...[
+                        const SizedBox(width: 8),
+                        _TactileMotion(
+                          pressedScale: 0.90,
+                          onTap: () => store.selectMonthOf(DateTime.now()),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: s.primaryContainer,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              'Today',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: s.onPrimaryContainer,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Next month',
-            onPressed: () => store.changeMonth(1),
-            icon: const Icon(Icons.chevron_right_rounded),
+          _TactileMotion(
+            pressedScale: 0.86,
+            onTap: () => store.changeMonth(1),
+            child: IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: 'Next month',
+              onPressed: () => store.changeMonth(1),
+              icon: const Icon(Icons.chevron_right_rounded),
+            ),
           ),
         ],
       ),
@@ -780,25 +983,59 @@ class TransactionsHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
+    final hasFilter = store.focusAccount != null || !store.isCurrentMonth;
+
     return Row(
       children: [
         Expanded(
-          child: Text(
-            'Transactions',
-            style: TextStyle(
-              fontSize: 16.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.3,
-              color: s.onSurface,
-            ),
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  'Transactions',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                    color: s.onSurface,
+                  ),
+                ),
+              ),
+              if (hasFilter) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7.5,
+                    vertical: 2.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _kTealDark.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    store.focusAccount?.name ??
+                        DateFormat('MMM').format(store.month),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: _kTealDark,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
         if (onToggleRail != null && store.accounts.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(right: 8),
-            child: InkResponse(
+            child: _TactileMotion(
+              pressedScale: 0.90,
               onTap: onToggleRail,
-              radius: 20,
               child: Container(
                 width: 32,
                 height: 32,
@@ -809,12 +1046,15 @@ class TransactionsHeader extends StatelessWidget {
                     color: s.outlineVariant.withValues(alpha: 0.85),
                   ),
                 ),
-                child: Icon(
-                  railOpen
-                      ? Icons.expand_less_rounded
-                      : Icons.expand_more_rounded,
-                  size: 18,
-                  color: s.onSurfaceVariant,
+                child: AnimatedRotation(
+                  turns: railOpen ? 0.0 : 0.5,
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutBack,
+                  child: Icon(
+                    Icons.expand_less_rounded,
+                    size: 18,
+                    color: s.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),
@@ -828,13 +1068,21 @@ class TransactionsHeader extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: s.outlineVariant.withValues(alpha: 0.85)),
           ),
-          child: Text(
-            '$count',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: s.onSurfaceVariant,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 180),
+            switchInCurve: Curves.easeOutBack,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, anim) =>
+                ScaleTransition(scale: anim, child: child),
+            child: Text(
+              '$count',
+              key: ValueKey<int>(count),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: s.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ),
@@ -850,14 +1098,14 @@ class _SearchChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    return Material(
-      color: s.surfaceContainerLowest,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
+    return _TactileMotion(
+      pressedScale: 0.93,
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => SearchScreen(store: store))),
+      child: Material(
+        color: s.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(20),
-        onTap: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => SearchScreen(store: store))),
         child: Container(
           height: 32,
           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -896,10 +1144,14 @@ class WelcomePlate extends StatelessWidget {
       icon: Icons.account_balance_wallet_outlined,
       title: 'Set up your money',
       message: 'Add the account you spend from, with its balance right now.',
-      action: FilledButton.icon(
-        onPressed: () => openAccountSetup(context, store),
-        icon: const Icon(Icons.add_rounded, size: 18),
-        label: const Text('Add my account'),
+      action: _TactileMotion(
+        pressedScale: 0.96,
+        onTap: () => openAccountSetup(context, store),
+        child: FilledButton.icon(
+          onPressed: () => openAccountSetup(context, store),
+          icon: const Icon(Icons.add_rounded, size: 18),
+          label: const Text('Add my account'),
+        ),
       ),
     );
   }

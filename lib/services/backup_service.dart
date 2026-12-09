@@ -6,6 +6,7 @@ import '../models/recurring.dart';
 import '../models/transaction.dart';
 import '../models/upcoming.dart';
 import '../state/expense_store.dart';
+import 'backup_writer_stub.dart' if (dart.library.io) 'backup_writer_io.dart';
 
 class BackupSnapshot {
   const BackupSnapshot({
@@ -16,7 +17,6 @@ class BackupSnapshot {
     this.recurring = const [],
     required this.exportedAt,
   });
-
   final List<Account> accounts;
   final List<Transaction> transactions;
   final List<Upcoming> upcoming;
@@ -58,11 +58,9 @@ class BackupSnapshot {
             (e) => RecurringRule.fromJson(Map<String, dynamic>.from(e as Map)),
           )
           .toList();
-
       if (accounts.isEmpty && transactions.isEmpty && recurring.isEmpty) {
         return null;
       }
-
       return BackupSnapshot(
         accounts: accounts,
         transactions: transactions,
@@ -80,7 +78,6 @@ class BackupSnapshot {
 
 class BackupService {
   /// Wire format version for backup files and cloud snapshots.
-  /// Increment only when the shape of BackupSnapshot changes incompatibly.
   static const int formatVersion = 1;
 
   BackupService(this.store);
@@ -101,19 +98,45 @@ class BackupService {
         '-${d.day.toString().padLeft(2, '0')}';
   }
 
+  /// saveFile only writes bytes on mobile. On desktop we must write the
+  /// returned path ourselves; on web the browser already downloaded it.
+  Future<bool> _saveText({
+    required String dialogTitle,
+    required String fileName,
+    required String extension,
+    required String text,
+  }) async {
+    final bytes = Uint8List.fromList(utf8.encode(text));
+    final path = await FilePicker.platform.saveFile(
+      dialogTitle: dialogTitle,
+      fileName: fileName,
+      type: FileType.custom,
+      allowedExtensions: [extension],
+      bytes: bytes,
+    );
+    if (path == null) return false;
+    const desktop = {
+      TargetPlatform.windows,
+      TargetPlatform.macOS,
+      TargetPlatform.linux,
+    };
+    if (!kIsWeb && desktop.contains(defaultTargetPlatform)) {
+      await writeBytesToPath(path, bytes);
+    }
+    return true;
+  }
+
   Future<bool> exportJson() async {
     try {
       final text = const JsonEncoder.withIndent(
         '  ',
       ).convert(current().toJson());
-      final path = await FilePicker.platform.saveFile(
+      return _saveText(
         dialogTitle: 'Save your ledger backup',
-        fileName: 'expenses-${_stamp()}.json',
-        type: FileType.custom,
-        allowedExtensions: ['json'],
-        bytes: Uint8List.fromList(utf8.encode(text)),
+        fileName: 'spendora-${_stamp()}.json',
+        extension: 'json',
+        text: text,
       );
-      return path != null;
     } catch (e) {
       debugPrint('JSON export failed: $e');
       return false;
@@ -125,10 +148,8 @@ class BackupService {
       final names = {for (final a in store.accounts) a.id: a.name};
       final buf = StringBuffer()
         ..writeln('Date,Title,Type,Category,Account,To account,Amount (INR)');
-
       final rows = List.of(store.allTransactions)
         ..sort((a, b) => b.date.compareTo(a.date));
-
       for (final t in rows) {
         buf.writeln(
           [
@@ -142,15 +163,12 @@ class BackupService {
           ].join(','),
         );
       }
-
-      final path = await FilePicker.platform.saveFile(
+      return _saveText(
         dialogTitle: 'Export transactions as CSV',
-        fileName: 'expenses-${_stamp()}.csv',
-        type: FileType.custom,
-        allowedExtensions: ['csv'],
-        bytes: Uint8List.fromList(utf8.encode(buf.toString())),
+        fileName: 'spendora-${_stamp()}.csv',
+        extension: 'csv',
+        text: buf.toString(),
       );
-      return path != null;
     } catch (e) {
       debugPrint('CSV export failed: $e');
       return false;

@@ -7,22 +7,105 @@ import 'accounts_sheet.dart';
 import 'add_transaction_sheet.dart';
 import 'transaction_detail_sheet.dart';
 
-Future<bool?> openAccountSetup(BuildContext context, ExpenseStore store) {
-  return showModalBottomSheet<bool>(
+const Color _kTealDark = Color(0xFF083A33);
+const Color _kTealLight = Color(0xFF10544A);
+const Color _kMintAccent = Color(0xFF83C7AC);
+
+Future<T?> _showSpringSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+}) {
+  return showGeneralDialog<T>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black.withValues(alpha: 0.45),
+    transitionDuration: const Duration(milliseconds: 360),
+    pageBuilder: (dialogContext, animation, secondaryAnimation) {
+      final media = MediaQuery.of(dialogContext);
+      return SafeArea(
+        bottom: false,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+            child: Material(
+              color: Theme.of(dialogContext).colorScheme.surfaceContainerLowest,
+              elevation: 12,
+              shadowColor: _kTealDark.withValues(alpha: 0.28),
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: media.size.height * 0.90,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10, bottom: 4),
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Theme.of(dialogContext)
+                              .colorScheme
+                              .onSurfaceVariant
+                              .withValues(alpha: 0.35),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    Flexible(child: builder(dialogContext)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      final slideCurve = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      final popCurve = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutBack,
+        reverseCurve: Curves.easeInCubic,
+      );
+
+      return FadeTransition(
+        opacity: slideCurve,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.14),
+            end: Offset.zero,
+          ).animate(slideCurve),
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.96, end: 1.0).animate(popCurve),
+            child: child,
+          ),
+        ),
+      );
+    },
+  );
+}
+
+Future<bool?> openAccountSetup(BuildContext context, ExpenseStore store) {
+  return _showSpringSheet<bool>(
+    context: context,
     builder: (_) => AccountSetupSheet(store: store),
   );
 }
 
 void openAccounts(BuildContext context, ExpenseStore store) {
-  showModalBottomSheet<void>(
+  _showSpringSheet<void>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
     builder: (_) => AccountsSheet(store: store),
   );
 }
@@ -58,11 +141,8 @@ void _openTxSheet(
   ExpenseStore store, {
   TxType type = TxType.expense,
 }) {
-  showModalBottomSheet<void>(
+  _showSpringSheet<void>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
     builder: (_) => AddTransactionSheet(store: store, initialType: type),
   );
 }

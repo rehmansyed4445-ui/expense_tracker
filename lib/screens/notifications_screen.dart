@@ -18,7 +18,6 @@ class _Row {
     this.when,
     this.dismiss,
   });
-
   final int id;
   final String title;
   final String body;
@@ -29,7 +28,6 @@ class _Row {
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
-
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
@@ -130,7 +128,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final log = _svc.log;
-
     return Scaffold(
       backgroundColor: s.surface,
       appBar: AppBar(
@@ -224,7 +221,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     )
                   else ...[
                     if (_shade.isNotEmpty) ...[
-                      _Section(label: 'Showing right now', trailing: null),
+                      const _Section(
+                        label: 'Showing right now',
+                        trailing: null,
+                      ),
                       for (final r in _shade)
                         _Card(row: r, icon: Icons.notifications_active_rounded),
                       const SizedBox(height: 16),
@@ -278,7 +278,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
 class _Stat extends StatelessWidget {
   const _Stat({required this.value, required this.label, required this.hint});
-
   final String value;
   final String label;
   final String hint;
@@ -364,7 +363,6 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final when = _NotificationsScreenState._whenLabel(row.when);
-
     return Padding(
       padding: const EdgeInsets.only(bottom: 9),
       child: Container(

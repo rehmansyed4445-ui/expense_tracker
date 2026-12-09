@@ -8,6 +8,7 @@ import 'package:printing/printing.dart';
 import '../models/transaction.dart';
 import '../state/expense_store.dart';
 import '../theme/app_theme.dart';
+import 'backup_writer_stub.dart' if (dart.library.io) 'backup_writer_io.dart';
 
 class _CatRow {
   _CatRow(this.label);
@@ -48,15 +49,13 @@ class ReportExportService {
   }
 
   // ------------------------------------------------------------------ CSV
-
   Future<bool> exportCsv() async {
     try {
       final spent = _buckets(TxType.expense);
       final received = _buckets(TxType.income);
       final totalSpent = store.expensePaise;
       final b = StringBuffer();
-
-      b.writeln('Expenses — monthly report');
+      b.writeln('Spendora — monthly report');
       b.writeln('Month,${_csv(_monthLabel)}');
       b.writeln('Scope,${_csv(store.scopeName)}');
       b.writeln(
@@ -68,7 +67,6 @@ class ReportExportService {
       b.writeln('Spent (INR),${_inr(totalSpent)}');
       b.writeln('Net (INR),${_inr(store.incomePaise - totalSpent)}');
       b.writeln();
-
       b.writeln('SPENDING BY CATEGORY');
       b.writeln('Category,Entries,Amount (INR),Share %');
       for (final r in spent) {
@@ -83,21 +81,30 @@ class ReportExportService {
         );
       }
       b.writeln();
-
       b.writeln('INCOME BY CATEGORY');
       b.writeln('Category,Entries,Amount (INR)');
       for (final r in received) {
         b.writeln([_csv(r.label), r.entries, _inr(r.paise)].join(','));
       }
 
+      final bytes = Uint8List.fromList(utf8.encode(b.toString()));
       final path = await FilePicker.platform.saveFile(
         dialogTitle: 'Save monthly report',
-        fileName: 'expenses-report-$_monthFile.csv',
+        fileName: 'spendora-report-$_monthFile.csv',
         type: FileType.custom,
         allowedExtensions: ['csv'],
-        bytes: Uint8List.fromList(utf8.encode(b.toString())),
+        bytes: bytes,
       );
-      return path != null;
+      if (path == null) return false;
+      const desktop = {
+        TargetPlatform.windows,
+        TargetPlatform.macOS,
+        TargetPlatform.linux,
+      };
+      if (!kIsWeb && desktop.contains(defaultTargetPlatform)) {
+        await writeBytesToPath(path, bytes);
+      }
+      return true;
     } catch (e) {
       debugPrint('Report CSV failed: $e');
       return false;
@@ -105,13 +112,11 @@ class ReportExportService {
   }
 
   // ------------------------------------------------------------------ PDF
-
   Future<bool> sharePdf() async {
     try {
       final spent = _buckets(TxType.expense);
       final received = _buckets(TxType.income);
       final totalSpent = store.expensePaise;
-
       final ink = PdfColor.fromInt(AppInk.ink.toARGB32() & 0xFFFFFF);
       final accent = PdfColor.fromInt(AppInk.accent.toARGB32() & 0xFFFFFF);
       final soft = PdfColor.fromInt(AppInk.inkSoft.toARGB32() & 0xFFFFFF);
@@ -170,7 +175,7 @@ class ReportExportService {
           ),
           build: (ctx) => [
             pw.Text(
-              'Expenses',
+              'Spendora',
               style: pw.TextStyle(
                 color: accent,
                 fontSize: 22,
@@ -266,17 +271,16 @@ class ReportExportService {
             pw.SizedBox(height: 6),
             pw.Text(
               'Generated ${DateFormat('d MMM yyyy, HH:mm').format(DateTime.now())}. '
-              'Expenses is a personal budgeting tool, not a bank or financial advisor.',
+              'Spendora is a personal budgeting tool, not a bank or financial advisor.',
               style: pw.TextStyle(color: soft, fontSize: 7.5),
             ),
           ],
         ),
       );
-
       final bytes = await doc.save();
       await Printing.sharePdf(
         bytes: bytes,
-        filename: 'expenses-statement-$_monthFile.pdf',
+        filename: 'spendora-statement-$_monthFile.pdf',
       );
       return true;
     } catch (e) {

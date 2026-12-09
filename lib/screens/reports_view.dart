@@ -31,7 +31,6 @@ class _Bucket {
 class ReportsView extends StatefulWidget {
   const ReportsView({super.key, required this.store});
   final ExpenseStore store;
-
   @override
   State<ReportsView> createState() => _ReportsViewState();
 }
@@ -48,7 +47,6 @@ class _ReportsViewState extends State<ReportsView> {
           ? t.type == TxType.expense
           : t.type == TxType.income;
     }).toList();
-
     final map = <String, _Bucket>{};
     for (final t in txs) {
       final b = map.putIfAbsent(
@@ -63,7 +61,6 @@ class _ReportsViewState extends State<ReportsView> {
       b.items.add(t);
       b.total += t.amountPaise;
     }
-
     final raw = map.values.toList();
     switch (_sort) {
       case _Sort.amount:
@@ -73,7 +70,6 @@ class _ReportsViewState extends State<ReportsView> {
       case _Sort.name:
         raw.sort((a, b) => a.label.compareTo(b.label));
     }
-
     return [
       for (var i = 0; i < raw.length; i++)
         _Bucket(
@@ -96,10 +92,9 @@ class _ReportsViewState extends State<ReportsView> {
         final buckets = _buckets();
         final grand = buckets.fold<int>(0, (a, b) => a + b.total);
         final count = buckets.fold<int>(0, (a, b) => a + b.items.length);
-
         return AppScroll(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 156),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 190),
             children: [
               MonthBar(store: widget.store),
               const SizedBox(height: 12),
@@ -198,13 +193,11 @@ class _ReportsViewState extends State<ReportsView> {
 class _Summary extends StatelessWidget {
   const _Summary({required this.store});
   final ExpenseStore store;
-
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final net = store.incomePaise - store.expensePaise;
     final netSign = net < 0 ? '−' : '+';
-
     return Container(
       decoration: BoxDecoration(
         color: s.surfaceContainerLowest,
@@ -316,13 +309,11 @@ class _Figure extends StatelessWidget {
     required this.paise,
     required this.sign,
   });
-
   final String label;
   final IconData icon;
   final Color accent;
   final int paise;
   final String sign;
-
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
@@ -374,12 +365,10 @@ class _Controls extends StatelessWidget {
     required this.onFlow,
     required this.onSort,
   });
-
   final _Flow flow;
   final _Sort sort;
   final ValueChanged<_Flow> onFlow;
   final ValueChanged<_Sort> onSort;
-
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
@@ -462,11 +451,9 @@ class _Controls extends StatelessWidget {
 
 class _SortChip extends StatelessWidget {
   const _SortChip({required this.label, required this.on, required this.onTap});
-
   final String label;
   final bool on;
   final VoidCallback onTap;
-
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
@@ -505,18 +492,15 @@ class _RingCard extends StatelessWidget {
     required this.count,
     required this.flow,
   });
-
   final List<_Bucket> buckets;
   final int grand;
   final int count;
   final _Flow flow;
-
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final top = buckets.first;
     final share = grand == 0 ? 0.0 : top.total / grand;
-
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -681,7 +665,6 @@ class _RingCard extends StatelessWidget {
 
 class _Ring extends CustomPainter {
   _Ring({required this.buckets, required this.grand, required this.track});
-
   final List<_Bucket> buckets;
   final int grand;
   final Color track;
@@ -691,7 +674,6 @@ class _Ring extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = math.min(size.width, size.height) / 2 - 9;
     final rect = Rect.fromCircle(center: center, radius: radius);
-
     canvas.drawArc(
       rect,
       0,
@@ -702,7 +684,6 @@ class _Ring extends CustomPainter {
         ..strokeWidth = 15
         ..color = track,
     );
-
     if (grand <= 0) return;
     var start = -math.pi / 2;
     const gap = 0.04;
@@ -727,10 +708,9 @@ class _Ring extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Ring old) =>
-      old.grand != grand ||
-      old.track != track ||
-      old.buckets.length != buckets.length;
+  // FIX: buckets are rebuilt every frame; comparing only length/grand missed
+  // amount shifts between categories. Repainting is cheap, so always repaint.
+  bool shouldRepaint(_Ring old) => true;
 }
 
 class _CategoryCard extends StatelessWidget {
@@ -743,7 +723,6 @@ class _CategoryCard extends StatelessWidget {
     required this.onToggle,
     required this.onOpenTx,
   });
-
   final _Bucket bucket;
   final int grand;
   final int rank;
@@ -759,7 +738,6 @@ class _CategoryCard extends StatelessWidget {
     final items = bucket.items.toList()
       ..sort((a, b) => b.date.compareTo(a.date));
     final shown = items.take(6).toList();
-
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
@@ -1004,7 +982,6 @@ class _CategoryCard extends StatelessWidget {
 class _ExportBar extends StatefulWidget {
   const _ExportBar({required this.store});
   final ExpenseStore store;
-
   @override
   State<_ExportBar> createState() => _ExportBarState();
 }
@@ -1034,7 +1011,6 @@ class _ExportBarState extends State<_ExportBar> {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final svc = ReportExportService(widget.store);
-
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(

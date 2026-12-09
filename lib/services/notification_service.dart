@@ -17,7 +17,6 @@ class NotificationLogEntry {
     required this.at,
     required this.channel,
   });
-
   final String title;
   final String body;
   final DateTime at;
@@ -47,13 +46,14 @@ class NotificationService {
   static const _kManaged = 'notification_ids';
   static const _kAlerted = 'budget_alerted';
   static const _kLog = 'notification_log';
+  static const _kLead = 'reminder_lead_days';
 
   final _plugin = FlutterLocalNotificationsPlugin();
   final ValueNotifier<int> badge = ValueNotifier<int>(0);
-
   Timer? _debounce;
   bool _ready = false;
   bool _enabled = true;
+  int _leadDays = 0;
   String _status = 'Not initialised';
   String? _zone;
   List<NotificationLogEntry> _log = [];
@@ -64,6 +64,16 @@ class NotificationService {
   String? get zone => _zone;
   List<NotificationLogEntry> get log => List.unmodifiable(_log.reversed);
 
+  /// 0 = remind on the due day, 1 = the day before, etc.
+  /// Exactly ONE reminder is created per bill, never two.
+  int get leadDays => _leadDays;
+
+  Future<void> setLeadDays(int days) async {
+    _leadDays = days.clamp(0, 14);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_kLead, _leadDays);
+  }
+
   static const _bills = AndroidNotificationDetails(
     'bills',
     'Upcoming bills',
@@ -72,7 +82,6 @@ class NotificationService {
     priority: Priority.high,
     category: AndroidNotificationCategory.reminder,
   );
-
   static const _rules = AndroidNotificationDetails(
     'recurring',
     'Recurring entries',
@@ -81,7 +90,6 @@ class NotificationService {
     priority: Priority.defaultPriority,
     category: AndroidNotificationCategory.event,
   );
-
   static const _budgets = AndroidNotificationDetails(
     'budgets',
     'Budget alerts',
@@ -96,8 +104,8 @@ class NotificationService {
     try {
       final prefs = await SharedPreferences.getInstance();
       _enabled = prefs.getBool(_kEnabled) ?? true;
+      _leadDays = prefs.getInt(_kLead) ?? 0;
       _loadLog(prefs);
-
       tzdata.initializeTimeZones();
       try {
         final name = await FlutterTimezone.getLocalTimezone();
@@ -107,20 +115,17 @@ class NotificationService {
         tz.setLocalLocation(tz.UTC);
         _zone = 'UTC (fallback)';
       }
-
       await _plugin.initialize(
         const InitializationSettings(
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
           iOS: DarwinInitializationSettings(),
         ),
       );
-
       final android = _plugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >();
       await android?.requestNotificationsPermission();
-
       _ready = true;
       _status = _enabled ? 'Active' : 'Turned off';
       await refreshBadge();
@@ -250,39 +255,47 @@ class NotificationService {
     if (!_ready || !_enabled) return;
     try {
       await cancelManaged();
-      final ids = <int>{};
-      final now = DateTime.now();
 
-      for (final u in store.upcoming) {
-        final due = DateTime(u.dueDate.year, u.dueDate.month, u.dueDate.day, 9);
-        final eve = due.subtract(const Duration(days: 1));
-        final amount = formatRupees(u.amountPaise / 100);
-
-        if (eve.isAfter(now)) {
-          final id = _idFor('bill-eve-${u.id}');
-          await _at(
-            id,
-            eve,
-            'Tomorrow: ${u.title}',
-            '$amount is due tomorrow.',
-            _bills,
-            'bill|${u.id}|${eve.toIso8601String()}|${u.title}',
-          );
-          ids.add(id);
-        }
-        if (due.isAfter(now)) {
-          final id = _idFor('bill-day-${u.id}');
-          await _at(
-            id,
-            due,
-            'Due today: ${u.title}',
-            '$amount falls due today.',
-            _bills,
-            'bill|${u.id}|${due.toIso8601String()}|${u.title}',
-          );
+      // Sweep leftovers from older builds that were never tracked, so a bill
+      // can never end up with two queued reminders.
+      for (final p in await _plugin.pendingNotificationRequests()) {
+        final pl = p.payload ?? '';
+        if (pl.startsWith('bill|') || pl.startsWith('rule|')) {
+          await _plugin.cancel(p.id);
         }
       }
 
+      final ids = <int>{};
+      final now = DateTime.now();
+
+      // ---- One reminder per upcoming payment ----
+      for (final u in store.upcoming) {
+        final due = DateTime(u.dueDate.year, u.dueDate.month, u.dueDate.day, 9);
+        final when = due.subtract(Duration(days: _leadDays));
+        if (!when.isAfter(now)) continue; // never schedule in the past
+
+        final id = _idFor('bill-${u.id}');
+        final amount = formatRupees(u.amountPaise / 100);
+        final head = _leadDays == 0
+            ? 'Due today'
+            : _leadDays == 1
+            ? 'Due tomorrow'
+            : 'Due in $_leadDays days';
+
+        await _at(
+          id,
+          when,
+          '$head: ${u.title}',
+          _leadDays == 0
+              ? '$amount falls due today.'
+              : '$amount is due on ${formatDay(u.dueDate)}.',
+          _bills,
+          'bill|${u.id}|${when.toIso8601String()}|${u.title}',
+        );
+        ids.add(id);
+      }
+
+      // ---- One reminder per active recurring rule ----
       for (final r in store.activeRecurring) {
         final d = r.nextDue;
         final at = DateTime(d.year, d.month, d.day, 9);
@@ -297,6 +310,7 @@ class NotificationService {
           _rules,
           'rule|${r.id}|${at.toIso8601String()}|${r.title}',
         );
+        ids.add(id);
       }
 
       await _saveManaged(ids);
@@ -317,6 +331,8 @@ class NotificationService {
     AndroidNotificationDetails android,
     String payload,
   ) async {
+    // Belt and braces: a past instant would fire immediately.
+    if (!when.isAfter(DateTime.now())) return;
     await _plugin.zonedSchedule(
       id,
       title,
@@ -334,24 +350,20 @@ class NotificationService {
   Future<void> _checkBudgets(ExpenseStore store) async {
     final limits = store.budgetLimits;
     if (limits.isEmpty) return;
-
     final spent = <String, int>{};
     for (final t in store.monthTransactions) {
       if (t.type != TxType.expense) continue;
       spent[t.category.name] = (spent[t.category.name] ?? 0) + t.amountPaise;
     }
-
     final prefs = await SharedPreferences.getInstance();
     final monthKey =
         '${store.month.year}-${store.month.month.toString().padLeft(2, '0')}';
     final alerted = (prefs.getStringList(_kAlerted) ?? []).toSet();
-
     for (final e in limits.entries) {
       final used = spent[e.key] ?? 0;
       if (used <= e.value) continue;
       final tag = '$monthKey:${e.key}';
       if (alerted.contains(tag)) continue;
-
       final cat = Category.values.firstWhere(
         (c) => c.name == e.key,
         orElse: () => Category.other,
@@ -367,7 +379,9 @@ class NotificationService {
           android: _budgets,
           iOS: const DarwinNotificationDetails(),
         ),
-        payload: 'budget:${e.key}',
+        // Same '|' format the Reminders screen parses.
+        payload:
+            'budget|${e.key}|${DateTime.now().toIso8601String()}|${cat.label}',
       );
       await _append(title, body, 'Budgets');
       alerted.add(tag);
