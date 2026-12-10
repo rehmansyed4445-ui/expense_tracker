@@ -2,11 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/transaction.dart';
+import '../theme/palette.dart';
 import '../utils/format.dart';
-
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
 
 class TransactionTile extends StatefulWidget {
   const TransactionTile({super.key, required this.tx, this.onTap});
@@ -32,20 +29,20 @@ class _TransactionTileState extends State<TransactionTile> {
 
     final icon = isTransfer ? Icons.swap_horiz_rounded : tx.category.icon;
     final badgeBg = isTransfer
-        ? _kTealLight.withValues(alpha: isDark ? 0.28 : 0.12)
+        ? Palette.tealLight.withValues(alpha: isDark ? 0.28 : 0.12)
         : (isIncome
-              ? _kMintAccent.withValues(alpha: isDark ? 0.22 : 0.24)
-              : _kTealDark.withValues(alpha: isDark ? 0.34 : 0.08));
+              ? Palette.mintAccent.withValues(alpha: isDark ? 0.22 : 0.24)
+              : Palette.tealDark.withValues(alpha: isDark ? 0.34 : 0.08));
     final iconColor = isTransfer
-        ? (isDark ? _kMintAccent : _kTealLight)
+        ? (isDark ? Palette.mintAccent : Palette.tealLight)
         : (isIncome
-              ? (isDark ? _kMintAccent : _kTealLight)
-              : (isDark ? Colors.white : _kTealDark));
+              ? (isDark ? Palette.mintAccent : Palette.tealLight)
+              : (isDark ? Colors.white : Palette.tealDark));
     final amountColor = isTransfer
         ? scheme.onSurface
         : (isIncome
-              ? (isDark ? _kMintAccent : _kTealLight)
-              : (isDark ? Colors.white : _kTealDark));
+              ? (isDark ? Palette.mintAccent : Palette.tealLight)
+              : (isDark ? Colors.white : Palette.tealDark));
     final sign = isTransfer ? '' : (isIncome ? '+' : '−');
     final subtitle = isTransfer
         ? 'Transfer · ${formatDay(tx.date)}'
@@ -79,12 +76,14 @@ class _TransactionTileState extends State<TransactionTile> {
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: _pressed
-                    ? _kTealLight.withValues(alpha: 0.55)
+                    ? Palette.tealLight.withValues(alpha: 0.55)
                     : scheme.outlineVariant.withValues(alpha: 0.8),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: _kTealDark.withValues(alpha: _pressed ? 0.10 : 0.04),
+                  color: Palette.tealDark.withValues(
+                    alpha: _pressed ? 0.10 : 0.04,
+                  ),
                   blurRadius: _pressed ? 8 : 12,
                   offset: Offset(0, _pressed ? 2 : 4),
                 ),

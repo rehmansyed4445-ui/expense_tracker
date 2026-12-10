@@ -2,12 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../theme/palette.dart';
 
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-
-/// Bottom sheet frame: title, optional subtitle and a close button.
 class SheetFrame extends StatelessWidget {
   const SheetFrame({
     super.key,
@@ -85,7 +81,6 @@ class SheetFrame extends StatelessWidget {
   }
 }
 
-/// Rounded dialog in the app's surface colour.
 class AppDialog extends StatelessWidget {
   const AppDialog({
     super.key,
@@ -147,7 +142,6 @@ class AppDialog extends StatelessWidget {
   }
 }
 
-/// Floating pill toast that replaces the default SnackBar.
 void showAppToast(
   BuildContext context, {
   required String message,
@@ -214,13 +208,15 @@ class _Toast extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [_kTealLight, _kTealDark],
+                colors: [Palette.tealLight, Palette.tealDark],
               ),
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: _kMintAccent.withValues(alpha: 0.28)),
+              border: Border.all(
+                color: Palette.mintAccent.withValues(alpha: 0.28),
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: _kTealDark.withValues(alpha: 0.28),
+                  color: Palette.tealDark.withValues(alpha: 0.28),
                   blurRadius: 20,
                   offset: const Offset(0, 8),
                 ),
@@ -233,7 +229,7 @@ class _Toast extends StatelessWidget {
                   height: 7,
                   margin: const EdgeInsets.only(right: 10),
                   decoration: const BoxDecoration(
-                    color: _kMintAccent,
+                    color: Palette.mintAccent,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -253,7 +249,7 @@ class _Toast extends StatelessWidget {
                     child: Text(
                       actionLabel!,
                       style: const TextStyle(
-                        color: _kMintAccent,
+                        color: Palette.mintAccent,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -267,7 +263,6 @@ class _Toast extends StatelessWidget {
   }
 }
 
-/// Gives any tappable widget a tactile spring press-in and release animation.
 class Pressable extends StatefulWidget {
   const Pressable({
     super.key,

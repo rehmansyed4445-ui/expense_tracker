@@ -3,14 +3,10 @@ import 'package:flutter/services.dart';
 
 import '../models/transaction.dart';
 import '../state/expense_store.dart';
+import '../theme/palette.dart';
 import '../utils/format.dart';
 import 'add_transaction_sheet.dart';
 import 'ui.dart';
-
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-const Color _kCreamText = Color(0xFFF7EFE0);
 
 Future<void> showTransactionDetail(
   BuildContext context,
@@ -62,8 +58,6 @@ class _TransactionDetail extends StatefulWidget {
 
   final ExpenseStore store;
   final Transaction tx;
-
-  /// Context of the screen that opened the sheet. Used after this sheet closes.
   final BuildContext host;
 
   @override
@@ -185,13 +179,15 @@ class _TransactionDetailState extends State<_TransactionDetail>
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [_kTealLight, _kTealDark],
+                  colors: [Palette.tealLight, Palette.tealDark],
                 ),
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: _kMintAccent.withValues(alpha: 0.28)),
+                border: Border.all(
+                  color: Palette.mintAccent.withValues(alpha: 0.28),
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: _kTealDark.withValues(alpha: 0.20),
+                    color: Palette.tealDark.withValues(alpha: 0.20),
                     blurRadius: 20,
                     offset: const Offset(0, 8),
                   ),
@@ -209,13 +205,13 @@ class _TransactionDetailState extends State<_TransactionDetail>
                       width: 64,
                       height: 64,
                       decoration: BoxDecoration(
-                        color: _kMintAccent.withValues(alpha: 0.16),
+                        color: Palette.mintAccent.withValues(alpha: 0.16),
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: _kMintAccent.withValues(alpha: 0.36),
+                          color: Palette.mintAccent.withValues(alpha: 0.36),
                         ),
                       ),
-                      child: Icon(icon, color: _kMintAccent, size: 30),
+                      child: Icon(icon, color: Palette.mintAccent, size: 30),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -234,7 +230,7 @@ class _TransactionDetailState extends State<_TransactionDetail>
                         fontSize: 9.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.0,
-                        color: _kCreamText.withValues(alpha: 0.8),
+                        color: Palette.creamText.withValues(alpha: 0.8),
                       ),
                     ),
                   ),
@@ -244,7 +240,7 @@ class _TransactionDetailState extends State<_TransactionDetail>
                     style: theme.textTheme.displaySmall?.copyWith(
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.9,
-                      color: isIncome ? _kMintAccent : Colors.white,
+                      color: isIncome ? Palette.mintAccent : Colors.white,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -311,7 +307,7 @@ class _TransactionDetailState extends State<_TransactionDetail>
                       icon: const Icon(Icons.edit_rounded, size: 18),
                       label: const Text('Edit'),
                       style: FilledButton.styleFrom(
-                        backgroundColor: _kTealDark,
+                        backgroundColor: Palette.tealDark,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
@@ -365,7 +361,7 @@ class _DetailRow extends StatelessWidget {
                 color: scheme.surfaceContainer,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, size: 17, color: _kTealLight),
+              child: Icon(icon, size: 17, color: Palette.tealLight),
             ),
             const SizedBox(width: 12),
             Text(

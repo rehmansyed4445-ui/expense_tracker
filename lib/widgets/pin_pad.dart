@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../theme/palette.dart';
 
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
+
+
+
 
 /// Row of PIN slots. Filled slots pop in; [error] tints the whole row.
 class PinDots extends StatelessWidget {
@@ -38,12 +39,12 @@ class PinDots extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: error
                       ? s.error
-                      : (i < filled ? _kTealDark : Colors.transparent),
+                      : (i < filled ? Palette.tealDark : Colors.transparent),
                   border: Border.all(
                     color: error
                         ? s.error
                         : (i < filled
-                              ? _kTealDark
+                              ? Palette.tealDark
                               : s.outline.withValues(alpha: 0.9)),
                     width: 1.6,
                   ),
@@ -171,12 +172,12 @@ class _DigitKeyState extends State<_DigitKey> {
               color: _down ? s.primaryContainer : s.surfaceContainerLowest,
               border: Border.all(
                 color: _down
-                    ? _kTealLight.withValues(alpha: 0.55)
+                    ? Palette.tealLight.withValues(alpha: 0.55)
                     : s.outlineVariant.withValues(alpha: 0.9),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: _kTealDark.withValues(alpha: _down ? 0.04 : 0.07),
+                  color: Palette.tealDark.withValues(alpha: _down ? 0.04 : 0.07),
                   blurRadius: _down ? 4 : 10,
                   offset: Offset(0, _down ? 1 : 3),
                 ),
@@ -254,19 +255,19 @@ class _IconKeyState extends State<_IconKey> {
                   ? const LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [_kTealLight, _kTealDark],
+                      colors: [Palette.tealLight, Palette.tealDark],
                     )
                   : null,
               color: widget.accent ? null : Colors.transparent,
               border: widget.accent
-                  ? Border.all(color: _kMintAccent.withValues(alpha: 0.35))
+                  ? Border.all(color: Palette.mintAccent.withValues(alpha: 0.35))
                   : null,
             ),
             child: Icon(
               widget.icon,
               size: widget.accent ? 28 : 24,
               color: widget.accent
-                  ? _kMintAccent
+                  ? Palette.mintAccent
                   : s.onSurfaceVariant.withValues(
                       alpha: widget.enabled ? 1 : 0.4,
                     ),
@@ -297,3 +298,4 @@ class ShakeOn extends StatelessWidget {
     );
   }
 }
+

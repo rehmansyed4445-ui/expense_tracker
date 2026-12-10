@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../theme/palette.dart';
 
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-const Color _kCreamText = Color(0xFFF7EFE0);
+
+
+
+
 
 const _kBarHeight = 62.0;
 const _kActionSize = 56.0;
@@ -111,8 +112,8 @@ class _PremiumBottomBarState extends State<PremiumBottomBar> {
                               icon: Icons.autorenew_rounded,
                               label: 'Recurring',
                               badgeCount: widget.recurringCount,
-                              badgeTint: _kTealLight,
-                              badgeTextOverride: _kMintAccent,
+                              badgeTint: Palette.tealLight,
+                              badgeTextOverride: Palette.mintAccent,
                               subtleBadge: true,
                               onTap: widget.onRecurring,
                             ),
@@ -167,7 +168,7 @@ class _NavPill extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: _kTealDark.withValues(alpha: shadowAlpha),
+            color: Palette.tealDark.withValues(alpha: shadowAlpha),
             blurRadius: 16 + 6 * elevation,
             offset: Offset(0, 5 + 3 * elevation),
           ),
@@ -201,12 +202,12 @@ class _PageSegment extends StatelessWidget {
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [_kTealLight, _kTealDark],
+                    colors: [Palette.tealLight, Palette.tealDark],
                   ),
                   borderRadius: BorderRadius.circular(26),
                   boxShadow: [
                     BoxShadow(
-                      color: _kTealDark.withValues(alpha: 0.24),
+                      color: Palette.tealDark.withValues(alpha: 0.24),
                       blurRadius: 10,
                       offset: const Offset(0, 3),
                     ),
@@ -269,10 +270,10 @@ class _SegmentButtonState extends State<_SegmentButton> {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final active = widget.activeness > 0.5;
-    final fg = Color.lerp(s.onSurfaceVariant, _kCreamText, widget.activeness)!;
+    final fg = Color.lerp(s.onSurfaceVariant, Palette.creamText, widget.activeness)!;
     final iconColor = Color.lerp(
       s.onSurfaceVariant,
-      _kMintAccent,
+      Palette.mintAccent,
       widget.activeness,
     )!;
     final iconScale = _pressed ? 0.86 : (0.94 + 0.14 * widget.activeness);
@@ -536,17 +537,17 @@ class _PrimaryAddButtonState extends State<_PrimaryAddButton>
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [_kTealLight, _kTealDark],
+                  colors: [Palette.tealLight, Palette.tealDark],
                 ),
                 border: Border.all(
-                  color: _kMintAccent.withValues(
+                  color: Palette.mintAccent.withValues(
                     alpha: 0.35 + 0.25 * curve.value,
                   ),
                   width: 1.2,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: _kTealDark.withValues(
+                    color: Palette.tealDark.withValues(
                       alpha: 0.30 + 0.12 * curve.value,
                     ),
                     blurRadius: 16 + 6 * curve.value,
@@ -559,7 +560,7 @@ class _PrimaryAddButtonState extends State<_PrimaryAddButton>
                 child: const Icon(
                   Icons.add_rounded,
                   size: 27,
-                  color: _kMintAccent,
+                  color: Palette.mintAccent,
                 ),
               ),
             ),
@@ -569,3 +570,4 @@ class _PrimaryAddButtonState extends State<_PrimaryAddButton>
     );
   }
 }
+

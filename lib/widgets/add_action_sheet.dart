@@ -6,11 +6,12 @@ import '../utils/format.dart';
 import 'app_sheet.dart';
 import 'micro_motion.dart';
 import 'quick_add.dart';
+import '../theme/palette.dart';
 
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-const Color _kCreamText = Color(0xFFF7EFE0);
+
+
+
+
 
 Future<void> openAddActions(BuildContext context, ExpenseStore store) {
   HapticFeedback.lightImpact();
@@ -98,16 +99,16 @@ class _AddActionsState extends State<_AddActions>
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [_kTealLight, _kTealDark],
+                    colors: [Palette.tealLight, Palette.tealDark],
                   ),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: _kMintAccent.withValues(alpha: 0.28),
+                    color: Palette.mintAccent.withValues(alpha: 0.28),
                   ),
                 ),
                 child: Row(
                   children: [
-                    _PulseDot(color: _kMintAccent),
+                    _PulseDot(color: Palette.mintAccent),
                     const SizedBox(width: 9),
                     Expanded(
                       child: SpringBadgePop(
@@ -119,7 +120,7 @@ class _AddActionsState extends State<_AddActions>
                           style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: _kCreamText,
+                            color: Palette.creamText,
                           ),
                         ),
                       ),
@@ -131,7 +132,7 @@ class _AddActionsState extends State<_AddActions>
                         style: const TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
-                          color: _kMintAccent,
+                          color: Palette.mintAccent,
                           fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -324,22 +325,22 @@ class _BentoActionCardState extends State<_BentoActionCard> {
                 ? const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [_kTealLight, _kTealDark],
+                    colors: [Palette.tealLight, Palette.tealDark],
                   )
                 : null,
             color: isFeatured ? null : s.surfaceContainerLowest,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: _pressed
-                  ? _kMintAccent.withValues(alpha: 0.7)
+                  ? Palette.mintAccent.withValues(alpha: 0.7)
                   : (isFeatured
-                        ? _kMintAccent.withValues(alpha: 0.28)
+                        ? Palette.mintAccent.withValues(alpha: 0.28)
                         : s.outlineVariant.withValues(alpha: 0.85)),
             ),
             boxShadow: [
               BoxShadow(
                 color: isFeatured
-                    ? _kTealDark.withValues(alpha: isDark ? 0.35 : 0.15)
+                    ? Palette.tealDark.withValues(alpha: isDark ? 0.35 : 0.15)
                     : Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
                 blurRadius: _pressed ? 8 : 14,
                 offset: Offset(0, _pressed ? 2 : 5),
@@ -360,19 +361,19 @@ class _BentoActionCardState extends State<_BentoActionCard> {
                       height: 42,
                       decoration: BoxDecoration(
                         color: isFeatured
-                            ? _kMintAccent.withValues(alpha: 0.16)
+                            ? Palette.mintAccent.withValues(alpha: 0.16)
                             : s.surfaceContainerLow,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: isFeatured
-                              ? _kMintAccent.withValues(alpha: 0.30)
+                              ? Palette.mintAccent.withValues(alpha: 0.30)
                               : s.outlineVariant.withValues(alpha: 0.7),
                         ),
                       ),
                       child: Icon(
                         widget.icon,
                         size: 20,
-                        color: isFeatured ? _kMintAccent : _kTealLight,
+                        color: isFeatured ? Palette.mintAccent : Palette.tealLight,
                       ),
                     ),
                   ),
@@ -416,7 +417,7 @@ class _BentoActionCardState extends State<_BentoActionCard> {
                   fontSize: 16.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.3,
-                  color: isFeatured ? _kCreamText : s.onSurface,
+                  color: isFeatured ? Palette.creamText : s.onSurface,
                 ),
               ),
               const SizedBox(height: 3),
@@ -428,7 +429,7 @@ class _BentoActionCardState extends State<_BentoActionCard> {
                   fontSize: 11.5,
                   height: 1.32,
                   color: isFeatured
-                      ? _kCreamText.withValues(alpha: 0.74)
+                      ? Palette.creamText.withValues(alpha: 0.74)
                       : s.onSurfaceVariant,
                 ),
               ),
@@ -486,7 +487,7 @@ class _WideActionCardState extends State<_WideActionCard> {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: _pressed
-                  ? _kTealLight.withValues(alpha: 0.6)
+                  ? Palette.tealLight.withValues(alpha: 0.6)
                   : s.outlineVariant.withValues(alpha: 0.85),
             ),
             boxShadow: [
@@ -511,7 +512,7 @@ class _WideActionCardState extends State<_WideActionCard> {
                         ? const LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [_kTealLight, _kTealDark],
+                            colors: [Palette.tealLight, Palette.tealDark],
                           )
                         : null,
                     color: widget.isHighlighted ? null : s.surfaceContainerLow,
@@ -521,7 +522,7 @@ class _WideActionCardState extends State<_WideActionCard> {
                     widget.icon,
                     size: 20,
                     color: widget.isHighlighted
-                        ? _kMintAccent
+                        ? Palette.mintAccent
                         : s.onSurfaceVariant,
                   ),
                 ),
@@ -554,7 +555,7 @@ class _WideActionCardState extends State<_WideActionCard> {
                             ),
                             decoration: BoxDecoration(
                               color: widget.isHighlighted
-                                  ? _kTealDark
+                                  ? Palette.tealDark
                                   : s.surfaceContainerLow,
                               borderRadius: BorderRadius.circular(999),
                             ),
@@ -565,7 +566,7 @@ class _WideActionCardState extends State<_WideActionCard> {
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.7,
                                 color: widget.isHighlighted
-                                    ? _kCreamText
+                                    ? Palette.creamText
                                     : s.onSurfaceVariant,
                               ),
                             ),
@@ -630,13 +631,13 @@ class _OnboardingHeroCardState extends State<_OnboardingHeroCard> {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [_kTealLight, _kTealDark],
+              colors: [Palette.tealLight, Palette.tealDark],
             ),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: _kMintAccent.withValues(alpha: 0.28)),
+            border: Border.all(color: Palette.mintAccent.withValues(alpha: 0.28)),
             boxShadow: [
               BoxShadow(
-                color: _kTealDark.withValues(alpha: 0.18),
+                color: Palette.tealDark.withValues(alpha: 0.18),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
@@ -648,16 +649,16 @@ class _OnboardingHeroCardState extends State<_OnboardingHeroCard> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: _kMintAccent.withValues(alpha: 0.16),
+                  color: Palette.mintAccent.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: _kMintAccent.withValues(alpha: 0.35),
+                    color: Palette.mintAccent.withValues(alpha: 0.35),
                   ),
                 ),
                 child: const Icon(
                   Icons.account_balance_wallet_outlined,
                   size: 21,
-                  color: _kMintAccent,
+                  color: Palette.mintAccent,
                 ),
               ),
               const SizedBox(width: 14),
@@ -671,7 +672,7 @@ class _OnboardingHeroCardState extends State<_OnboardingHeroCard> {
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.2,
-                        color: _kCreamText,
+                        color: Palette.creamText,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -680,7 +681,7 @@ class _OnboardingHeroCardState extends State<_OnboardingHeroCard> {
                       style: TextStyle(
                         fontSize: 12,
                         height: 1.3,
-                        color: _kCreamText.withValues(alpha: 0.74),
+                        color: Palette.creamText.withValues(alpha: 0.74),
                       ),
                     ),
                   ],
@@ -694,7 +695,7 @@ class _OnboardingHeroCardState extends State<_OnboardingHeroCard> {
                 child: const Icon(
                   Icons.arrow_forward_rounded,
                   size: 20,
-                  color: _kMintAccent,
+                  color: Palette.mintAccent,
                 ),
               ),
             ],
@@ -704,3 +705,4 @@ class _OnboardingHeroCardState extends State<_OnboardingHeroCard> {
     );
   }
 }
+

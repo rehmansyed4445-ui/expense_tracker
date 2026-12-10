@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import '../models/transaction.dart';
 import '../state/expense_store.dart';
+import '../theme/palette.dart';
 import 'account_setup_sheet.dart';
 import 'accounts_sheet.dart';
 import 'add_transaction_sheet.dart';
 import 'transaction_detail_sheet.dart';
-
-const Color _kTealDark = Color(0xFF083A33);
 
 Future<T?> _showSpringSheet<T>({
   required BuildContext context,
@@ -25,13 +24,11 @@ Future<T?> _showSpringSheet<T>({
         child: Align(
           alignment: Alignment.bottomCenter,
           child: Padding(
-            // This route owns the keyboard lift. The sheet inside must not
-            // apply it a second time.
             padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
             child: Material(
               color: Theme.of(dialogContext).colorScheme.surfaceContainerLowest,
               elevation: 12,
-              shadowColor: _kTealDark.withValues(alpha: 0.28),
+              shadowColor: Palette.tealDark.withValues(alpha: 0.28),
               shape: const RoundedRectangleBorder(
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
@@ -58,12 +55,6 @@ Future<T?> _showSpringSheet<T>({
                       ),
                     ),
                     Flexible(
-                      // FIX: the sheet was already lifted by viewInsets above,
-                      // and SheetFrame added viewInsets.bottom AGAIN inside its
-                      // own padding. Two keyboard heights of empty white card
-                      // covered the screen whenever a field was focused.
-                      // Stripping the bottom inset here makes this route the
-                      // single source of truth, for every sheet it hosts.
                       child: MediaQuery.removeViewInsets(
                         context: dialogContext,
                         removeBottom: true,
@@ -120,7 +111,6 @@ void openAccounts(BuildContext context, ExpenseStore store) {
   );
 }
 
-/// Spent or Received. Asks for an account first when none exists yet.
 Future<void> startAddFlow(
   BuildContext context,
   ExpenseStore store,
@@ -134,7 +124,6 @@ Future<void> startAddFlow(
   _openTxSheet(context, store, type: type);
 }
 
-/// Tapping a transaction opens its details, with Edit and Delete.
 void openTransactionEditor(
   BuildContext context,
   ExpenseStore store,

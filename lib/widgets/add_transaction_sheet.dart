@@ -4,14 +4,10 @@ import '../models/account.dart';
 import '../models/account_style.dart';
 import '../models/transaction.dart';
 import '../state/expense_store.dart';
+import '../theme/palette.dart';
 import '../utils/format.dart';
 import 'micro_motion.dart';
 import 'ui.dart';
-
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kCreamText = Color(0xFFF7EFE0);
-const Color _kWhiteAccent = Colors.white;
 
 class AddTransactionSheet extends StatefulWidget {
   const AddTransactionSheet({
@@ -244,18 +240,18 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                   gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [_kTealLight, _kTealDark],
+                    colors: [Palette.tealLight, Palette.tealDark],
                   ),
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(
                     color: overdrawn
                         ? const Color(0xFFFF8A80)
-                        : _kWhiteAccent.withValues(alpha: 0.28),
+                        : Colors.white.withValues(alpha: 0.28),
                     width: overdrawn ? 1.4 : 1.0,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: _kTealDark.withValues(alpha: 0.18),
+                      color: Palette.tealDark.withValues(alpha: 0.18),
                       blurRadius: 18,
                       offset: const Offset(0, 7),
                     ),
@@ -278,7 +274,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                               fontSize: 9.5,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.1,
-                              color: _kCreamText.withValues(alpha: 0.72),
+                              color: Palette.creamText.withValues(alpha: 0.72),
                             ),
                           ),
                         ),
@@ -290,7 +286,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                               vertical: 3.5,
                             ),
                             decoration: BoxDecoration(
-                              color: _kWhiteAccent.withValues(alpha: 0.12),
+                              color: Colors.white.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: SpringBadgePop(
@@ -302,7 +298,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                                   fontWeight: FontWeight.w700,
                                   color: overdrawn
                                       ? const Color(0xFFFFB4AB)
-                                      : _kWhiteAccent,
+                                      : Colors.white,
                                   fontFeatures: const [
                                     FontFeature.tabularFigures(),
                                   ],
@@ -322,7 +318,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                           style: TextStyle(
                             fontSize: 26,
                             fontWeight: FontWeight.w700,
-                            color: _kWhiteAccent,
+                            color: Colors.white,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -330,7 +326,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                           child: TextFormField(
                             controller: _amountController,
                             autofocus: !_isEdit,
-                            cursorColor: _kWhiteAccent,
+                            cursorColor: Colors.white,
                             keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
@@ -343,7 +339,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                               fontSize: 32,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.8,
-                              color: _kWhiteAccent,
+                              color: Colors.white,
                               fontFeatures: [FontFeature.tabularFigures()],
                             ),
                             onChanged: (_) => setState(() {}),
@@ -354,7 +350,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                               hintStyle: TextStyle(
                                 fontSize: 32,
                                 fontWeight: FontWeight.w800,
-                                color: _kWhiteAccent.withValues(alpha: 0.35),
+                                color: Colors.white.withValues(alpha: 0.35),
                               ),
                               errorStyle: const TextStyle(
                                 color: Color(0xFFFFB4AB),
@@ -403,11 +399,11 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                               decoration: BoxDecoration(
                                 color:
                                     _amountController.text.trim() == '$preset'
-                                    ? _kWhiteAccent
-                                    : _kWhiteAccent.withValues(alpha: 0.09),
+                                    ? Colors.white
+                                    : Colors.white.withValues(alpha: 0.09),
                                 borderRadius: BorderRadius.circular(999),
                                 border: Border.all(
-                                  color: _kWhiteAccent.withValues(alpha: 0.28),
+                                  color: Colors.white.withValues(alpha: 0.28),
                                 ),
                               ),
                               child: Text(
@@ -417,8 +413,8 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                                   fontWeight: FontWeight.w700,
                                   color:
                                       _amountController.text.trim() == '$preset'
-                                      ? _kTealDark
-                                      : _kWhiteAccent,
+                                      ? Palette.tealDark
+                                      : Colors.white,
                                   fontFeatures: const [
                                     FontFeature.tabularFigures(),
                                   ],
@@ -446,7 +442,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Only ${formatRupees(_availablePaise / 100)} available in${_nameOf(_accountId)}',
+                        'Only ${formatRupees(_availablePaise / 100)} available in ${_nameOf(_accountId)}',
                         style: TextStyle(
                           color: scheme.error,
                           fontSize: 12,
@@ -481,7 +477,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                         fontWeight: FontWeight.w600,
                         color: scheme.onSurface,
                       ),
-                      cursorColor: _kTealLight,
+                      cursorColor: Palette.tealLight,
                       decoration: InputDecoration(
                         hintText: _type == TxType.income
                             ? 'e.g. Monthly salary, Client payout'
@@ -495,7 +491,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                         prefixIcon: const Icon(
                           Icons.edit_note_rounded,
                           size: 21,
-                          color: _kTealLight,
+                          color: Palette.tealLight,
                         ),
                         filled: true,
                         fillColor: scheme.surfaceContainerLow,
@@ -518,7 +514,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: const BorderSide(
-                            color: _kTealLight,
+                            color: Palette.tealLight,
                             width: 1.5,
                           ),
                         ),
@@ -583,7 +579,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                         fontWeight: FontWeight.w600,
                         color: scheme.onSurface,
                       ),
-                      cursorColor: _kTealLight,
+                      cursorColor: Palette.tealLight,
                       decoration: InputDecoration(
                         hintText: 'e.g. ATM withdrawal, Savings top-up',
                         hintStyle: TextStyle(
@@ -595,7 +591,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                         prefixIcon: const Icon(
                           Icons.notes_rounded,
                           size: 20,
-                          color: _kTealLight,
+                          color: Palette.tealLight,
                         ),
                         filled: true,
                         fillColor: scheme.surfaceContainerLow,
@@ -618,7 +614,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: const BorderSide(
-                            color: _kTealLight,
+                            color: Palette.tealLight,
                             width: 1.5,
                           ),
                         ),
@@ -677,12 +673,12 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                               ),
                               decoration: BoxDecoration(
                                 color: selected
-                                    ? _kTealDark
+                                    ? Palette.tealDark
                                     : scheme.surfaceContainerLow,
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
                                   color: selected
-                                      ? _kWhiteAccent.withValues(alpha: 0.45)
+                                      ? Colors.white.withValues(alpha: 0.45)
                                       : scheme.outlineVariant.withValues(
                                           alpha: 0.8,
                                         ),
@@ -696,9 +692,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                                     height: 26,
                                     decoration: BoxDecoration(
                                       color: selected
-                                          ? _kWhiteAccent.withValues(
-                                              alpha: 0.14,
-                                            )
+                                          ? Colors.white.withValues(alpha: 0.14)
                                           : scheme.surfaceContainer,
                                       borderRadius: BorderRadius.circular(8),
                                     ),
@@ -706,7 +700,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                                       c.icon,
                                       size: 14.5,
                                       color: selected
-                                          ? _kWhiteAccent
+                                          ? Colors.white
                                           : scheme.onSurfaceVariant,
                                     ),
                                   ),
@@ -722,7 +716,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                                             ? FontWeight.w700
                                             : FontWeight.w600,
                                         color: selected
-                                            ? _kWhiteAccent
+                                            ? Colors.white
                                             : scheme.onSurface,
                                       ),
                                     ),
@@ -745,7 +739,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                           fontWeight: FontWeight.w600,
                           color: scheme.onSurface,
                         ),
-                        cursorColor: _kTealLight,
+                        cursorColor: Palette.tealLight,
                         decoration: InputDecoration(
                           labelText: 'Custom label for "Other"',
                           hintText: 'e.g. Gifts, Pet care',
@@ -832,7 +826,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                         child: const Icon(
                           Icons.calendar_today_rounded,
                           size: 16,
-                          color: _kTealLight,
+                          color: Palette.tealLight,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -878,7 +872,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: _kTealLight,
+                            color: Palette.tealLight,
                           ),
                         ),
                       ),
@@ -899,8 +893,8 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                 child: FilledButton(
                   onPressed: (_saving || !_canSave) ? null : _save,
                   style: FilledButton.styleFrom(
-                    backgroundColor: _kTealDark,
-                    foregroundColor: _kWhiteAccent,
+                    backgroundColor: Palette.tealDark,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 15),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
@@ -912,7 +906,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.2,
-                            color: _kWhiteAccent,
+                            color: Colors.white,
                           ),
                         )
                       : Row(
@@ -921,7 +915,7 @@ class _AddTransactionSheetState extends State<AddTransactionSheet>
                             const Icon(
                               Icons.check_rounded,
                               size: 18,
-                              color: _kWhiteAccent,
+                              color: Colors.white,
                             ),
                             const SizedBox(width: 8),
                             Text(
@@ -979,7 +973,7 @@ class _TypePillBar extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   decoration: BoxDecoration(
                     color: selected == item.$1
-                        ? _kTealDark
+                        ? Palette.tealDark
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -994,7 +988,7 @@ class _TypePillBar extends StatelessWidget {
                           item.$3,
                           size: 15,
                           color: selected == item.$1
-                              ? _kWhiteAccent
+                              ? Colors.white
                               : s.onSurfaceVariant,
                         ),
                       ),
@@ -1005,7 +999,7 @@ class _TypePillBar extends StatelessWidget {
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: selected == item.$1
-                              ? _kWhiteAccent
+                              ? Colors.white
                               : s.onSurfaceVariant,
                         ),
                       ),
@@ -1051,7 +1045,7 @@ class _SectionHeading extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: _kTealLight,
+                  color: Palette.tealLight,
                 ),
               ),
             ),
@@ -1111,14 +1105,14 @@ class _AccountCardStrip extends StatelessWidget {
                       ? const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [_kTealLight, _kTealDark],
+                          colors: [Palette.tealLight, Palette.tealDark],
                         )
                       : null,
                   color: selected ? null : s.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: selected
-                        ? _kWhiteAccent.withValues(alpha: 0.45)
+                        ? Colors.white.withValues(alpha: 0.45)
                         : s.outlineVariant.withValues(alpha: 0.8),
                     width: selected ? 1.2 : 1.0,
                   ),
@@ -1130,14 +1124,14 @@ class _AccountCardStrip extends StatelessWidget {
                       height: 34,
                       decoration: BoxDecoration(
                         color: selected
-                            ? _kWhiteAccent.withValues(alpha: 0.14)
+                            ? Colors.white.withValues(alpha: 0.14)
                             : s.surfaceContainer,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
                         st.icon,
                         size: 17,
-                        color: selected ? _kWhiteAccent : st.color,
+                        color: selected ? Colors.white : st.color,
                       ),
                     ),
                     const SizedBox(width: 9),
@@ -1153,7 +1147,7 @@ class _AccountCardStrip extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
-                              color: selected ? _kWhiteAccent : s.onSurface,
+                              color: selected ? Colors.white : s.onSurface,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -1165,7 +1159,7 @@ class _AccountCardStrip extends StatelessWidget {
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               color: selected
-                                  ? _kWhiteAccent.withValues(alpha: 0.82)
+                                  ? Colors.white.withValues(alpha: 0.82)
                                   : s.onSurfaceVariant,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),

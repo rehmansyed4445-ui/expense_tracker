@@ -7,6 +7,7 @@ import '../screens/recurring_screen.dart';
 import '../widgets/budgets.dart';
 import '../widgets/discovery_ring.dart';
 import '../widgets/home_widget_sheet.dart';
+import '../theme/palette.dart';
 
 class ProfileDrawer extends StatelessWidget {
   const ProfileDrawer({
@@ -610,3 +611,4 @@ class _SignOutTile extends StatelessWidget {
     );
   }
 }
+

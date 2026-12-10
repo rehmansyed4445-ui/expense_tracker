@@ -15,6 +15,7 @@ import 'upcoming_sheet.dart';
 import 'spendora_brand.dart';
 import '../screens/notifications_screen.dart';
 import '../services/notification_service.dart';
+import '../theme/palette.dart';
 
 const kUnit = 64.0;
 
@@ -23,10 +24,10 @@ const kUnit = 64.0;
 /// Indigo 0xFF3A5BA0 · Plum 0xFF7A4B8C · Teal 0xFF10544A
 const Color _kBellAccent = Color(0xFF1C1B18);
 const Color _kBellOnAccent = Color(0xFFF7EFE0);
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-const Color _kCreamText = Color(0xFFF7EFE0);
+
+
+
+
 
 class _TactileMotion extends StatefulWidget {
   const _TactileMotion({
@@ -221,7 +222,7 @@ class _UpcomingButton extends StatelessWidget {
                             vertical: 1,
                           ),
                           decoration: BoxDecoration(
-                            color: urgent ? accent : _kTealDark,
+                            color: urgent ? accent : Palette.tealDark,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: bg, width: 1.2),
                           ),
@@ -234,7 +235,7 @@ class _UpcomingButton extends StatelessWidget {
                               fontWeight: FontWeight.w800,
                               color: urgent
                                   ? (hasOverdue ? s.onError : s.onTertiary)
-                                  : _kMintAccent,
+                                  : Palette.mintAccent,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
                               ],
@@ -245,124 +246,6 @@ class _UpcomingButton extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _UpcomingPill extends StatelessWidget {
-  const _UpcomingPill({required this.store});
-  final ExpenseStore store;
-
-  void _open(BuildContext context) {
-    DiscoveryService.instance.mark('upcoming');
-    showUpcomingSheet(context, store);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
-    final items = store.upcoming;
-    final now = DateTime.now();
-    final limit = now.add(const Duration(days: 3));
-    final soon = items.where((u) => !u.dueDate.isAfter(limit)).toList();
-    final hasOverdue = soon.any(
-      (u) => u.dueDate.isBefore(now.subtract(const Duration(hours: 12))),
-    );
-    final urgent = soon.isNotEmpty;
-    final total = soon.fold<int>(0, (a, u) => a + u.amountPaise);
-    final label = items.isEmpty
-        ? '—'
-        : urgent
-        ? formatRupees(total / 100)
-        : '${items.length}';
-    final bgColor = !urgent
-        ? s.surfaceContainerLowest
-        : hasOverdue
-        ? s.errorContainer
-        : s.tertiaryContainer;
-    final fgColor = !urgent
-        ? s.onSurface
-        : hasOverdue
-        ? s.onErrorContainer
-        : s.onTertiaryContainer;
-    final accentColor = hasOverdue ? s.error : s.tertiary;
-
-    return Tooltip(
-      message: urgent
-          ? '${soon.first.title} · ${formatDay(soon.first.dueDate)}'
-          : items.isEmpty
-          ? 'No upcoming bills'
-          : '${items.length} upcoming bills',
-      child: _TactileMotion(
-        pressedScale: 0.93,
-        onTap: () => _open(context),
-        child: Material(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(20),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 11),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: urgent
-                    ? accentColor.withValues(alpha: 0.55)
-                    : s.outlineVariant.withValues(alpha: 0.85),
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedScale(
-                  scale: urgent ? 1.08 : 1.0,
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutBack,
-                  child: Icon(
-                    urgent
-                        ? Icons.event_available_rounded
-                        : Icons.event_outlined,
-                    size: 15,
-                    color: urgent ? fgColor : s.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  switchInCurve: Curves.easeOutBack,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (child, anim) => ScaleTransition(
-                    scale: Tween<double>(begin: 0.86, end: 1.0).animate(anim),
-                    child: FadeTransition(opacity: anim, child: child),
-                  ),
-                  child: Text(
-                    label,
-                    key: ValueKey(label),
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: fgColor,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-                if (urgent) ...[
-                  const SizedBox(width: 6),
-                  Container(
-                    width: 6.5,
-                    height: 6.5,
-                    decoration: BoxDecoration(
-                      color: accentColor,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ],
-              ],
-            ),
           ),
         ),
       ),
@@ -500,7 +383,7 @@ class BalancePlate extends StatelessWidget {
             border: Border.all(color: s.outlineVariant.withValues(alpha: 0.85)),
             boxShadow: [
               BoxShadow(
-                color: _kTealDark.withValues(alpha: 0.08),
+                color: Palette.tealDark.withValues(alpha: 0.08),
                 blurRadius: 20,
                 offset: const Offset(0, 8),
               ),
@@ -520,7 +403,7 @@ class BalancePlate extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [_kTealLight, _kTealDark],
+                    colors: [Palette.tealLight, Palette.tealDark],
                   ),
                   borderRadius: BorderRadius.vertical(top: Radius.circular(21)),
                 ),
@@ -537,7 +420,7 @@ class BalancePlate extends StatelessWidget {
                                 height: 6,
                                 margin: const EdgeInsets.only(right: 7),
                                 decoration: const BoxDecoration(
-                                  color: _kMintAccent,
+                                  color: Palette.mintAccent,
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -550,7 +433,7 @@ class BalancePlate extends StatelessWidget {
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 1.2,
-                                    color: _kCreamText.withValues(alpha: 0.78),
+                                    color: Palette.creamText.withValues(alpha: 0.78),
                                   ),
                                 ),
                               ),
@@ -563,10 +446,10 @@ class BalancePlate extends StatelessWidget {
                             vertical: 3.5,
                           ),
                           decoration: BoxDecoration(
-                            color: _kMintAccent.withValues(alpha: 0.14),
+                            color: Palette.mintAccent.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(999),
                             border: Border.all(
-                              color: _kMintAccent.withValues(alpha: 0.28),
+                              color: Palette.mintAccent.withValues(alpha: 0.28),
                             ),
                           ),
                           child: Row(
@@ -579,13 +462,13 @@ class BalancePlate extends StatelessWidget {
                                 style: const TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w600,
-                                  color: _kMintAccent,
+                                  color: Palette.mintAccent,
                                 ),
                               ),
                               const Icon(
                                 Icons.chevron_right_rounded,
                                 size: 13,
-                                color: _kMintAccent,
+                                color: Palette.mintAccent,
                               ),
                             ],
                           ),
@@ -614,7 +497,7 @@ class BalancePlate extends StatelessWidget {
                         child: Text(
                           balanceText,
                           style: const TextStyle(
-                            color: _kCreamText,
+                            color: Palette.creamText,
                             fontSize: 33,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -1.1,
@@ -631,7 +514,7 @@ class BalancePlate extends StatelessWidget {
                           : 'Balance on ${formatDay(store.monthEnd)}',
                       style: TextStyle(
                         fontSize: 11.5,
-                        color: _kCreamText.withValues(alpha: 0.68),
+                        color: Palette.creamText.withValues(alpha: 0.68),
                       ),
                     ),
                   ],
@@ -788,12 +671,12 @@ class AccountRail extends StatelessWidget {
           avatar: Container(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: focusId == null ? _kTealDark : s.primaryContainer,
+              color: focusId == null ? Palette.tealDark : s.primaryContainer,
             ),
             child: Icon(
               Icons.dashboard_outlined,
               size: 16,
-              color: focusId == null ? _kMintAccent : s.onPrimaryContainer,
+              color: focusId == null ? Palette.mintAccent : s.onPrimaryContainer,
             ),
           ),
         ),
@@ -1158,7 +1041,7 @@ class TransactionsHeader extends StatelessWidget {
                     vertical: 2.5,
                   ),
                   decoration: BoxDecoration(
-                    color: _kTealDark.withValues(alpha: 0.08),
+                    color: Palette.tealDark.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -1169,7 +1052,7 @@ class TransactionsHeader extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: _kTealDark,
+                      color: Palette.tealDark,
                     ),
                   ),
                 ),
@@ -1349,3 +1232,4 @@ class HomeBody extends StatelessWidget {
     );
   }
 }
+

@@ -2,14 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/transaction.dart';
 import '../state/expense_store.dart';
+import '../theme/palette.dart';
 import '../utils/format.dart';
 import 'app_sheet.dart';
 import 'app_surfaces.dart';
-
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-const Color _kCreamText = Color(0xFFF7EFE0);
 
 Future<void> showBudgetSheet(BuildContext context, ExpenseStore store) {
   HapticFeedback.lightImpact();
@@ -187,7 +183,9 @@ class _BudgetSheet extends StatelessWidget {
                       ChoiceChip(
                         label: Text(formatRupees(v.toDouble())),
                         selected: picked == v * 100,
-                        selectedColor: _kMintAccent.withValues(alpha: 0.28),
+                        selectedColor: Palette.mintAccent.withValues(
+                          alpha: 0.28,
+                        ),
                         onSelected: (_) {
                           HapticFeedback.selectionClick();
                           controller.text = '$v';
@@ -201,7 +199,7 @@ class _BudgetSheet extends StatelessWidget {
                   icon: c.icon,
                   text: picked == null || picked! <= 0
                       ? 'No limit — this category stays unplanned.'
-                      : 'Only ${c.label} spending counts against${formatRupees(picked! / 100)}.',
+                      : 'Only ${c.label} spending counts against ${formatRupees(picked! / 100)}.',
                 ),
               ],
             ),
@@ -218,8 +216,8 @@ class _BudgetSheet extends StatelessWidget {
               ),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: _kTealDark,
-                  foregroundColor: _kCreamText,
+                  backgroundColor: Palette.tealDark,
+                  foregroundColor: Palette.creamText,
                 ),
                 onPressed: picked == null || picked! <= 0
                     ? null
@@ -273,20 +271,20 @@ class _BudgetHeroSummary extends StatelessWidget {
             ? const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [_kTealLight, _kTealDark],
+                colors: [Palette.tealLight, Palette.tealDark],
               )
             : null,
         color: hasLimit ? null : s.surfaceContainerLow,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: hasLimit
-              ? _kMintAccent.withValues(alpha: 0.28)
+              ? Palette.mintAccent.withValues(alpha: 0.28)
               : s.outlineVariant,
         ),
         boxShadow: hasLimit
             ? [
                 BoxShadow(
-                  color: _kTealDark.withValues(alpha: 0.18),
+                  color: Palette.tealDark.withValues(alpha: 0.18),
                   blurRadius: 18,
                   offset: const Offset(0, 7),
                 ),
@@ -306,7 +304,7 @@ class _BudgetHeroSummary extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.1,
                     color: hasLimit
-                        ? _kCreamText.withValues(alpha: 0.72)
+                        ? Palette.creamText.withValues(alpha: 0.72)
                         : s.onSurfaceVariant,
                   ),
                 ),
@@ -320,11 +318,13 @@ class _BudgetHeroSummary extends StatelessWidget {
                   color: overCount > 0
                       ? s.errorContainer
                       : (hasLimit
-                            ? _kMintAccent.withValues(alpha: 0.18)
+                            ? Palette.mintAccent.withValues(alpha: 0.18)
                             : s.primaryContainer),
                   borderRadius: BorderRadius.circular(999),
                   border: hasLimit && overCount == 0
-                      ? Border.all(color: _kMintAccent.withValues(alpha: 0.35))
+                      ? Border.all(
+                          color: Palette.mintAccent.withValues(alpha: 0.35),
+                        )
                       : null,
                 ),
                 child: Text(
@@ -336,7 +336,7 @@ class _BudgetHeroSummary extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     color: overCount > 0
                         ? s.onErrorContainer
-                        : (hasLimit ? _kCreamText : s.onPrimaryContainer),
+                        : (hasLimit ? Palette.creamText : s.onPrimaryContainer),
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -350,12 +350,12 @@ class _BudgetHeroSummary extends StatelessWidget {
             child: Text(
               !hasLimit
                   ? 'Tap any category below to set a limit'
-                  : '${formatRupees(plannedSpent / 100)}  of${formatRupees(totalLimit / 100)}',
+                  : '${formatRupees(plannedSpent / 100)}  of ${formatRupees(totalLimit / 100)}',
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.6,
-                color: hasLimit ? _kCreamText : s.onSurface,
+                color: hasLimit ? Palette.creamText : s.onSurface,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
@@ -365,18 +365,18 @@ class _BudgetHeroSummary extends StatelessWidget {
             Text(
               totalOver
                   ? '${formatRupees(-remaining / 100)} over total budget · $activeBudgetCount active'
-                  : '${formatRupees(remaining / 100)} remaining across$activeBudgetCount categories',
+                  : '${formatRupees(remaining / 100)} remaining across $activeBudgetCount categories',
               style: TextStyle(
                 fontSize: 11.5,
-                color: _kCreamText.withValues(alpha: 0.78),
+                color: Palette.creamText.withValues(alpha: 0.78),
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             const SizedBox(height: 13),
             _Bar(
               ratio: ratio,
-              tint: totalOver ? s.error : _kMintAccent,
-              trackColor: _kCreamText.withValues(alpha: 0.15),
+              tint: totalOver ? s.error : Palette.mintAccent,
+              trackColor: Palette.creamText.withValues(alpha: 0.15),
             ),
           ],
           if (unplannedSpent > 0) ...[
@@ -384,7 +384,7 @@ class _BudgetHeroSummary extends StatelessWidget {
             Divider(
               height: 1,
               color: hasLimit
-                  ? _kCreamText.withValues(alpha: 0.14)
+                  ? Palette.creamText.withValues(alpha: 0.14)
                   : s.outlineVariant,
             ),
             const SizedBox(height: 10),
@@ -393,7 +393,7 @@ class _BudgetHeroSummary extends StatelessWidget {
                 Icon(
                   Icons.info_outline_rounded,
                   size: 15,
-                  color: hasLimit ? _kMintAccent : s.onSurfaceVariant,
+                  color: hasLimit ? Palette.mintAccent : s.onSurfaceVariant,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -403,7 +403,7 @@ class _BudgetHeroSummary extends StatelessWidget {
                       fontSize: 11.5,
                       height: 1.35,
                       color: hasLimit
-                          ? _kCreamText.withValues(alpha: 0.76)
+                          ? Palette.creamText.withValues(alpha: 0.76)
                           : s.onSurfaceVariant,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
@@ -443,7 +443,7 @@ class _BudgetRow extends StatelessWidget {
 
     final barTint = over
         ? s.error
-        : (nearLimit ? const Color(0xFFD9822B) : _kTealLight);
+        : (nearLimit ? const Color(0xFFD9822B) : Palette.tealLight);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -461,7 +461,7 @@ class _BudgetRow extends StatelessWidget {
                 color: over
                     ? s.error.withValues(alpha: 0.45)
                     : (has
-                          ? _kTealLight.withValues(alpha: 0.25)
+                          ? Palette.tealLight.withValues(alpha: 0.25)
                           : s.outlineVariant),
               ),
             ),
@@ -474,14 +474,14 @@ class _BudgetRow extends StatelessWidget {
                       height: 40,
                       decoration: BoxDecoration(
                         color: has
-                            ? _kMintAccent.withValues(alpha: 0.20)
+                            ? Palette.mintAccent.withValues(alpha: 0.20)
                             : s.surfaceContainer,
                         borderRadius: BorderRadius.circular(13),
                       ),
                       child: Icon(
                         category.icon,
                         size: 19,
-                        color: has ? _kTealDark : s.onSurfaceVariant,
+                        color: has ? Palette.tealDark : s.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -513,7 +513,9 @@ class _BudgetRow extends StatelessWidget {
                                   decoration: BoxDecoration(
                                     color: over
                                         ? s.error.withValues(alpha: 0.12)
-                                        : _kMintAccent.withValues(alpha: 0.22),
+                                        : Palette.mintAccent.withValues(
+                                            alpha: 0.22,
+                                          ),
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: Text(
@@ -521,7 +523,7 @@ class _BudgetRow extends StatelessWidget {
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w800,
-                                      color: over ? s.error : _kTealDark,
+                                      color: over ? s.error : Palette.tealDark,
                                       fontFeatures: const [
                                         FontFeature.tabularFigures(),
                                       ],

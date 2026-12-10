@@ -8,12 +8,12 @@ import '../services/app_lock_service.dart';
 import '../services/discovery_actions.dart';
 import '../services/discovery_service.dart';
 import 'ui.dart';
+import '../theme/palette.dart';
 
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-const Color _kInk = Color(0xFF1C1B18);
-const Color _kCreamText = Color(0xFFF7EFE0);
+
+
+
+
 
 /// Overlay host for the whole app.
 final GlobalKey<NavigatorState> spendoraNavigatorKey =
@@ -165,7 +165,7 @@ class _DialPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = stroke
           ..strokeCap = StrokeCap.round
-          ..color = _kMintAccent.withValues(alpha: 0.30),
+          ..color = Palette.mintAccent.withValues(alpha: 0.30),
       );
     }
 
@@ -192,7 +192,7 @@ class _DialPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = stroke * 0.8
-          ..color = _kMintAccent.withValues(alpha: 0.45 * (1 - flash)),
+          ..color = Palette.mintAccent.withValues(alpha: 0.45 * (1 - flash)),
       );
     }
   }
@@ -312,10 +312,10 @@ class _DiscoveryButtonState extends State<DiscoveryButton>
                       height: 36,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: complete ? _kTealDark : s.surfaceContainerLowest,
+                        color: complete ? Palette.tealDark : s.surfaceContainerLowest,
                         border: Border.all(
                           color: complete
-                              ? _kMintAccent.withValues(alpha: 0.45)
+                              ? Palette.mintAccent.withValues(alpha: 0.45)
                               : s.outlineVariant.withValues(alpha: 0.85),
                         ),
                       ),
@@ -346,7 +346,7 @@ class _DiscoveryButtonState extends State<DiscoveryButton>
                             height: 1.0,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.4,
-                            color: complete ? _kCreamText : s.onSurface,
+                            color: complete ? Palette.creamText : s.onSurface,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
@@ -677,7 +677,7 @@ class _NudgeLayerState extends State<_NudgeLayer>
             child: AnimatedBuilder(
               animation: fade,
               builder: (context, _) =>
-                  ColoredBox(color: _kInk.withValues(alpha: 0.10 * fade.value)),
+                  ColoredBox(color: Palette.ink.withValues(alpha: 0.10 * fade.value)),
             ),
           ),
         ),
@@ -722,7 +722,7 @@ class _NudgeLayerState extends State<_NudgeLayer>
                         border: Border.all(color: s.outlineVariant),
                         boxShadow: [
                           BoxShadow(
-                            color: _kInk.withValues(alpha: 0.16),
+                            color: Palette.ink.withValues(alpha: 0.16),
                             blurRadius: 26,
                             offset: const Offset(0, 10),
                           ),
@@ -860,8 +860,8 @@ class _NudgeLayerState extends State<_NudgeLayer>
                                         child: FilledButton.icon(
                                           onPressed: _busy ? null : _try,
                                           style: FilledButton.styleFrom(
-                                            backgroundColor: _kInk,
-                                            foregroundColor: _kCreamText,
+                                            backgroundColor: Palette.ink,
+                                            foregroundColor: Palette.creamText,
                                             padding: const EdgeInsets.symmetric(
                                               horizontal: 10,
                                             ),
@@ -873,7 +873,7 @@ class _NudgeLayerState extends State<_NudgeLayer>
                                           icon: const Icon(
                                             Icons.bolt_rounded,
                                             size: 16,
-                                            color: _kCreamText,
+                                            color: Palette.creamText,
                                           ),
                                           label: const Text(
                                             'Try this',
@@ -939,7 +939,7 @@ class _NudgeLayerState extends State<_NudgeLayer>
                                   ),
                                   child: Container(
                                     height: 2,
-                                    color: _kInk.withValues(alpha: 0.22),
+                                    color: Palette.ink.withValues(alpha: 0.22),
                                   ),
                                 ),
                               ),
@@ -1013,7 +1013,7 @@ class _SegmentMeter extends StatelessWidget {
                 curve: Curves.easeOutCubic,
                 decoration: BoxDecoration(
                   color: segments[i].done
-                      ? (neutral ? _kInk : segments[i].hue)
+                      ? (neutral ? Palette.ink : segments[i].hue)
                       : track,
                   borderRadius: BorderRadius.circular(height),
                 ),
@@ -1263,7 +1263,7 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
               border: Border.all(color: s.outlineVariant),
               boxShadow: [
                 BoxShadow(
-                  color: _kInk.withValues(alpha: 0.16),
+                  color: Palette.ink.withValues(alpha: 0.16),
                   blurRadius: 22,
                   offset: const Offset(0, 8),
                 ),
@@ -1275,10 +1275,10 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: _kInk,
+                    color: Palette.ink,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(e.milestone.icon, size: 19, color: _kCreamText),
+                  child: Icon(e.milestone.icon, size: 19, color: Palette.creamText),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -1375,3 +1375,4 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
     );
   }
 }
+

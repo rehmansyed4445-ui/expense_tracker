@@ -7,11 +7,12 @@ import '../utils/format.dart';
 import 'app_sheet.dart';
 import 'spendora_brand.dart';
 import 'ui.dart';
+import '../theme/palette.dart';
 
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-const Color _kCreamText = Color(0xFFF7EFE0);
+
+
+
+
 
 bool get _onAndroid =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -147,13 +148,13 @@ class SpendoraWidgetPreview extends StatelessWidget {
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [_kTealLight, _kTealDark],
+              colors: [Palette.tealLight, Palette.tealDark],
             ),
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: _kMintAccent.withValues(alpha: 0.28)),
+            border: Border.all(color: Palette.mintAccent.withValues(alpha: 0.28)),
             boxShadow: [
               BoxShadow(
-                color: _kTealDark.withValues(alpha: 0.18),
+                color: Palette.tealDark.withValues(alpha: 0.18),
                 blurRadius: 18,
                 offset: const Offset(0, 7),
               ),
@@ -175,7 +176,7 @@ class SpendoraWidgetPreview extends StatelessWidget {
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.1,
-                        color: _kCreamText.withValues(alpha: 0.72),
+                        color: Palette.creamText.withValues(alpha: 0.72),
                       ),
                     ),
                   ),
@@ -186,10 +187,10 @@ class SpendoraWidgetPreview extends StatelessWidget {
                         vertical: 2.5,
                       ),
                       decoration: BoxDecoration(
-                        color: _kMintAccent.withValues(alpha: 0.14),
+                        color: Palette.mintAccent.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
-                          color: _kMintAccent.withValues(alpha: 0.32),
+                          color: Palette.mintAccent.withValues(alpha: 0.32),
                         ),
                       ),
                       child: const Text(
@@ -198,7 +199,7 @@ class SpendoraWidgetPreview extends StatelessWidget {
                           fontSize: 8.5,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.0,
-                          color: _kMintAccent,
+                          color: Palette.mintAccent,
                         ),
                       ),
                     ),
@@ -218,7 +219,7 @@ class SpendoraWidgetPreview extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.9,
                     height: 1.05,
-                    color: _kCreamText,
+                    color: Palette.creamText,
                     fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -228,12 +229,12 @@ class SpendoraWidgetPreview extends StatelessWidget {
                 'Spent this month · $spent',
                 style: TextStyle(
                   fontSize: 11.5,
-                  color: _kCreamText.withValues(alpha: 0.68),
+                  color: Palette.creamText.withValues(alpha: 0.68),
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(height: 12),
-              Container(height: 1, color: _kCreamText.withValues(alpha: 0.14)),
+              Container(height: 1, color: Palette.creamText.withValues(alpha: 0.14)),
               const SizedBox(height: 12),
               const Row(
                 children: [
@@ -284,14 +285,14 @@ class _ActionChip extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 13, color: _kMintAccent),
+          Icon(icon, size: 13, color: Palette.mintAccent),
           const SizedBox(width: 5),
           Text(
             label,
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: _kCreamText,
+              color: Palette.creamText,
             ),
           ),
         ],
@@ -333,11 +334,11 @@ class _PulseDotState extends State<_PulseDot>
           width: 7,
           height: 7,
           decoration: BoxDecoration(
-            color: _kMintAccent,
+            color: Palette.mintAccent,
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: _kMintAccent.withValues(alpha: 0.45),
+                color: Palette.mintAccent.withValues(alpha: 0.45),
                 blurRadius: 6,
               ),
             ],
@@ -453,7 +454,7 @@ class _WidgetPinPanelState extends State<WidgetPinPanel> {
             body:
                 'Tap Add / Place widget on the system popup. If it '
                 'dismissed, send the request again.',
-            tint: _kMintAccent,
+            tint: Palette.mintAccent,
           )
         else if (_supported)
           SheetNote(
@@ -479,8 +480,8 @@ class _WidgetPinPanelState extends State<WidgetPinPanel> {
           child: FilledButton.icon(
             onPressed: _busy ? null : (_supported ? _pin : _goHome),
             style: FilledButton.styleFrom(
-              backgroundColor: _kTealDark,
-              foregroundColor: _kCreamText,
+              backgroundColor: Palette.tealDark,
+              foregroundColor: Palette.creamText,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -491,7 +492,7 @@ class _WidgetPinPanelState extends State<WidgetPinPanel> {
                     height: 16,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: _kCreamText,
+                      color: Palette.creamText,
                     ),
                   )
                 : Icon(
@@ -499,7 +500,7 @@ class _WidgetPinPanelState extends State<WidgetPinPanel> {
                         ? Icons.add_to_home_screen_rounded
                         : Icons.home_rounded,
                     size: 19,
-                    color: _kMintAccent,
+                    color: Palette.mintAccent,
                   ),
             label: Text(
               _busy
@@ -546,7 +547,7 @@ class _PinStatusCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 19, color: _kTealLight),
+          Icon(icon, size: 19, color: Palette.tealLight),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -619,7 +620,7 @@ class _StepRow extends StatelessWidget {
             height: 22,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: _kTealDark,
+              color: Palette.tealDark,
               shape: BoxShape.circle,
             ),
             child: Text(
@@ -627,7 +628,7 @@ class _StepRow extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
-                color: _kMintAccent,
+                color: Palette.mintAccent,
               ),
             ),
           ),
@@ -647,3 +648,4 @@ class _StepRow extends StatelessWidget {
     );
   }
 }
+

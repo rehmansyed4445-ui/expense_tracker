@@ -4,11 +4,12 @@ import '../services/auth_service.dart';
 import '../state/expense_store.dart';
 import '../screens/lock_screen.dart';
 import 'spendora_brand.dart';
+import '../theme/palette.dart';
 
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-const Color _kCreamText = Color(0xFFF7EFE0);
+
+
+
+
 
 /// Wraps the whole app. Keeps the underlying tree alive (state, sync and
 /// scroll positions survive a lock) but never paints it while locked or
@@ -98,7 +99,7 @@ class _PrivacyCover extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [_kTealLight, _kTealDark],
+          colors: [Palette.tealLight, Palette.tealDark],
         ),
       ),
       child: Center(
@@ -107,12 +108,13 @@ class _PrivacyCover extends StatelessWidget {
           children: [
             const SpendoraMark(size: 76),
             const SizedBox(height: 22),
-            const SpendoraWordmark(fontSize: 28, color: _kCreamText),
+            const SpendoraWordmark(fontSize: 28, color: Palette.creamText),
             const SizedBox(height: 12),
-            const SpendoraTagline(fontSize: 9.5, color: _kMintAccent),
+            const SpendoraTagline(fontSize: 9.5, color: Palette.mintAccent),
           ],
         ),
       ),
     );
   }
 }
+

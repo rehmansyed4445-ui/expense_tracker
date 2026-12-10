@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../state/expense_store.dart';
 import '../utils/format.dart';
+import '../theme/palette.dart';
 
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kMintAccent = Color(0xFF83C7AC);
+
+
 
 class CategoryDonut extends StatelessWidget {
   const CategoryDonut({
@@ -38,7 +39,7 @@ class CategoryDonut extends StatelessWidget {
             total: totalPaise,
             progress: progress,
             track: scheme.surfaceContainerHighest,
-            ringGlow: _kTealDark.withValues(alpha: 0.06 * progress),
+            ringGlow: Palette.tealDark.withValues(alpha: 0.06 * progress),
           ),
           child: Center(
             child: Transform.scale(
@@ -56,7 +57,7 @@ class CategoryDonut extends StatelessWidget {
                           width: 6,
                           height: 6,
                           decoration: const BoxDecoration(
-                            color: _kMintAccent,
+                            color: Palette.mintAccent,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -163,3 +164,4 @@ class _DonutPainter extends CustomPainter {
       old.track != track ||
       old.ringGlow != ringGlow;
 }
+

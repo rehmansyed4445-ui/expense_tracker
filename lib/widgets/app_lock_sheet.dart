@@ -4,11 +4,12 @@ import '../services/app_lock_service.dart';
 import 'app_sheet.dart';
 import 'app_surfaces.dart';
 import 'pin_pad.dart';
+import '../theme/palette.dart';
 
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-const Color _kCreamText = Color(0xFFF7EFE0);
+
+
+
+
 
 Future<void> showAppLockSheet(BuildContext context) {
   HapticFeedback.lightImpact();
@@ -186,14 +187,14 @@ class AppLockSheet extends StatelessWidget {
                       ? const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [_kTealLight, _kTealDark],
+                          colors: [Palette.tealLight, Palette.tealDark],
                         )
                       : null,
                   color: on ? null : s.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
                     color: on
-                        ? _kMintAccent.withValues(alpha: 0.28)
+                        ? Palette.mintAccent.withValues(alpha: 0.28)
                         : s.outlineVariant,
                   ),
                 ),
@@ -204,14 +205,14 @@ class AppLockSheet extends StatelessWidget {
                       height: 38,
                       decoration: BoxDecoration(
                         color: on
-                            ? _kMintAccent.withValues(alpha: 0.16)
+                            ? Palette.mintAccent.withValues(alpha: 0.16)
                             : s.surfaceContainer,
                         borderRadius: BorderRadius.circular(11),
                       ),
                       child: Icon(
                         on ? Icons.lock_rounded : Icons.lock_open_rounded,
                         size: 18,
-                        color: on ? _kMintAccent : s.onSurfaceVariant,
+                        color: on ? Palette.mintAccent : s.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(width: 13),
@@ -224,7 +225,7 @@ class AppLockSheet extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w700,
-                              color: on ? _kCreamText : s.onSurface,
+                              color: on ? Palette.creamText : s.onSurface,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -236,7 +237,7 @@ class AppLockSheet extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 11.5,
                               color: on
-                                  ? _kCreamText.withValues(alpha: 0.74)
+                                  ? Palette.creamText.withValues(alpha: 0.74)
                                   : s.onSurfaceVariant,
                             ),
                           ),
@@ -514,7 +515,7 @@ class _PinSetupSheetState extends State<PinSetupSheet>
                       padding: EdgeInsets.only(right: n == 4 ? 8 : 0),
                       child: Material(
                         color: _length == n
-                            ? _kTealDark
+                            ? Palette.tealDark
                             : s.surfaceContainerLow,
                         borderRadius: BorderRadius.circular(13),
                         child: InkWell(
@@ -529,7 +530,7 @@ class _PinSetupSheetState extends State<PinSetupSheet>
                               borderRadius: BorderRadius.circular(13),
                               border: Border.all(
                                 color: _length == n
-                                    ? _kMintAccent.withValues(alpha: 0.4)
+                                    ? Palette.mintAccent.withValues(alpha: 0.4)
                                     : s.outlineVariant,
                               ),
                             ),
@@ -540,7 +541,7 @@ class _PinSetupSheetState extends State<PinSetupSheet>
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: _length == n
-                                      ? _kCreamText
+                                      ? Palette.creamText
                                       : s.onSurface,
                                 ),
                               ),
@@ -747,3 +748,4 @@ class _PinVerifySheetState extends State<PinVerifySheet>
     );
   }
 }
+
