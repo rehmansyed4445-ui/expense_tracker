@@ -1,3 +1,33 @@
+## [1.1.0] — 2026-12-10
+
+### Added
+- **Cinematic showcase** — nine-scene, self-playing film of the real screens in 3D
+  perspective. Opens on the brand splash, runs full-bleed with no chrome, ends on a
+  replay card. Explicit layout solver so nothing overlaps at any viewport size;
+  honours reduced-motion. Exit via system back, Esc or swipe-down.
+- **App lock** — 4/6-digit PIN + biometrics. PBKDF2-HMAC-SHA256 (30k iterations) in a
+  worker isolate, constant-time compare, salt + digest only in the platform vault.
+  Grace window, escalating cooldowns, hidden app-switcher preview, guarded recovery.
+- **Discovery guide** — 17 milestones, 4 chapters, header dial, idle coach-mark with
+  real deep links, celebration overlay, drawer progress card.
+- **Home-screen widget** — live balance and month spend, pin request with manual
+  fallback, `spendora://` deep links into the add flow.
+- **Dark mode** — full second palette, follows the system.
+- **First-run walkthrough** — five steps, replayable from Settings.
+
+### Changed
+- Reminders now create exactly **one** notification per bill with a configurable lead
+  (0–14 days), and sweep untracked leftovers from older builds.
+- Settings: removed duplicated Guide section and walkthrough tiles.
+- Header controls are a fixed 36 px cluster: discovery → upcoming → notifications.
+
+### Fixed
+- `setState` callback returning a `Future` on boot (arrow closure → block body).
+- Account rail overflowed by 0.4 px inside the showcase device frame; all tight rows
+  are now flexible.
+- Showcase caption inferred `int` for a `double?` font size.
+- Removed unused imports and dead code flagged by the analyzer.
+
 # Changelog
 
 All notable changes to this project are documented here.
