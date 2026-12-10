@@ -27,26 +27,21 @@ class SpendGroup {
   final int paise;
 }
 
-/// Everything needed to undo an account deletion.
 class DeletedAccountBundle {
   const DeletedAccountBundle({
     required this.account,
     required this.transactions,
     required this.upcoming,
   });
-
   final Account account;
   final List<Transaction> transactions;
   final List<Upcoming> upcoming;
 }
 
-/// Single source of truth. Widgets listen to it and rebuild.
 class ExpenseStore extends ChangeNotifier {
   ExpenseStore(this._storage);
 
-  /// Exposed so Settings can build backups.
   TransactionStorage get storage => _storage;
-
   final TransactionStorage _storage;
   static final DateTime _farFuture = DateTime(9999);
 
@@ -58,8 +53,6 @@ class ExpenseStore extends ChangeNotifier {
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   String? _selectedAccountId;
 
-  // ---------- Cloud sync ----------
-  // ---------- Cloud sync ----------
   CloudService? _cloud;
   Timer? _syncTimer;
   bool _dirty = false;
@@ -76,21 +69,12 @@ class ExpenseStore extends ChangeNotifier {
   bool get syncing => _syncing;
   String? get syncError => _syncError;
   bool get cloudAttached => _cloud != null;
-
-  /// Whether this device holds any data at all.
   bool get hasAnyData => _hasLocalData;
-
-  // ---------- Account & budget management ----------
-
-  /// Local edits not yet pushed to the cloud.
   bool get hasPendingChanges => _dirty;
 
   Map<String, int> get budgetLimits => Map.unmodifiable(_budgets);
-
-  /// Every transaction, not just the visible month. Used by backup export.
   List<Transaction> get allTransactions => List.unmodifiable(_all);
 
-  /// Replaces the whole rule set — used when restoring a backup file.
   Future<void> replaceRecurring(List<RecurringRule> rules) async {
     _recurring = List.of(rules);
     await _persistRecurring();
@@ -108,14 +92,14 @@ class ExpenseStore extends ChangeNotifier {
 
   Future<void> putBudget(String key, int paise) async {
     _budgets = Map.of(_budgets)..[key] = paise;
-    await _writeAll();
+    await _storage.saveBudgets(_budgets); // FIXED: Only updates budgets table
     _markDirty();
     notifyListeners();
   }
 
   Future<void> dropBudget(String key) async {
     _budgets = Map.of(_budgets)..remove(key);
-    await _writeAll();
+    await _storage.saveBudgets(_budgets); // FIXED: Only updates budgets table
     _markDirty();
     notifyListeners();
   }
@@ -127,12 +111,13 @@ class ExpenseStore extends ChangeNotifier {
     if (name != null) j['name'] = name;
     if (styleKey != null) j['styleKey'] = styleKey;
     _accounts = List.of(_accounts)..[i] = Account.fromJson(j);
-    await _writeAll();
+    await _storage.saveAccounts(
+      _accounts,
+    ); // FIXED: Only updates accounts table
     _markDirty();
     notifyListeners();
   }
 
-  /// Removes an account with everything attached, returning an undo token.
   Future<RemovedAccount?> purgeAccount(String id) async {
     final acc = _accountById(id);
     if (acc == null) return null;
@@ -153,7 +138,7 @@ class ExpenseStore extends ChangeNotifier {
     if (_selectedAccountId == id) _selectedAccountId = null;
     _sortNewestFirst();
 
-    await _writeAll();
+    await _storage.deleteAccountCascade(id);
     _markDirty();
     notifyListeners();
     return token;
@@ -164,17 +149,18 @@ class ExpenseStore extends ChangeNotifier {
     _all = [..._all, ...r.transactions];
     _upcoming = [..._upcoming, ...r.upcoming];
     _sortNewestFirst();
-    await _writeAll();
+    await _storage.restoreAccountBundle(
+      account: r.account,
+      transactions: r.transactions,
+      upcoming: r.upcoming,
+    );
     _markDirty();
     notifyListeners();
   }
 
-  // ---------- Recurring rules ----------
   static const _kRecurring = 'recurring_rules';
   List<RecurringRule> _recurring = [];
-
   List<RecurringRule> get recurring => List.unmodifiable(_recurring);
-
   List<RecurringRule> get activeRecurring =>
       _recurring.where((r) => !r.paused && !r.isFinished).toList();
 
@@ -227,7 +213,6 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Removes the rule. Already-posted transactions stay (real history).
   int postedCountFor(String ruleId) =>
       _all.where((t) => t.id.startsWith('$ruleId#')).length;
 
@@ -238,7 +223,6 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Removes the rule and, by default, every entry it generated.
   Future<RemovedRule?> purgeRecurring(
     String id, {
     bool withPosted = true,
@@ -246,7 +230,6 @@ class ExpenseStore extends ChangeNotifier {
     final i = _recurring.indexWhere((r) => r.id == id);
     if (i < 0) return null;
     final rule = _recurring[i];
-
     final posted = withPosted
         ? _all.where((t) => t.id.startsWith('$id#')).toList()
         : <Transaction>[];
@@ -256,7 +239,7 @@ class ExpenseStore extends ChangeNotifier {
       final ids = posted.map((t) => t.id).toSet();
       _all = _all.where((t) => !ids.contains(t.id)).toList();
       _sortNewestFirst();
-      await _writeAll();
+      await _persistTransactions();
     }
     await _persistRecurring();
     notifyListeners();
@@ -268,21 +251,17 @@ class ExpenseStore extends ChangeNotifier {
     if (r.posted.isNotEmpty) {
       _all = [..._all, ...r.posted];
       _sortNewestFirst();
-      await _writeAll();
+      await _persistTransactions();
     }
     await _persistRecurring();
     notifyListeners();
   }
 
-  Future<void> removeRecurring(String id) async {
-    await purgeRecurring(id, withPosted: true);
-  }
+  Future<void> removeRecurring(String id) async =>
+      await purgeRecurring(id, withPosted: true);
 
-  /// Posts every due occurrence, including missed ones while the app was closed.
-  /// Safe to call repeatedly: IDs are deterministic.
   Future<int> materializeRecurring() async {
     if (_recurring.isEmpty) return 0;
-
     final now = DateTime.now();
     final cutoff = DateTime(now.year, now.month, now.day);
     final existing = _all.map((t) => t.id).toSet();
@@ -295,7 +274,6 @@ class ExpenseStore extends ChangeNotifier {
         next.add(r);
         continue;
       }
-
       var index = r.lastIndex + 1;
       var guard = 0;
 
@@ -303,9 +281,7 @@ class ExpenseStore extends ChangeNotifier {
         final due = r.occurrenceAt(index);
         if (due.isAfter(cutoff)) break;
         final e = r.endDate;
-        if (e != null && due.isAfter(DateTime(e.year, e.month, e.day))) {
-          break;
-        }
+        if (e != null && due.isAfter(DateTime(e.year, e.month, e.day))) break;
 
         final txId = r.transactionIdFor(index);
         if (!existing.contains(txId)) {
@@ -353,9 +329,7 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   void attachCloud(CloudService cloud) => _cloud = cloud;
-
   RulesSync? _rulesCloud;
-
   void attachRules(RulesSync sync) => _rulesCloud = sync;
 
   void detachCloud() {
@@ -364,8 +338,6 @@ class ExpenseStore extends ChangeNotifier {
     _rulesCloud = null;
   }
 
-  /// Call once from main() right after load().
-  /// Restores pending-change flag + deletion history that survive restarts.
   Future<void> prepareSyncSafety() async {
     final prefs = await SharedPreferences.getInstance();
     _dirty = prefs.getBool(_kDirty) ?? false;
@@ -390,10 +362,8 @@ class ExpenseStore extends ChangeNotifier {
     );
   }
 
-  /// Runs after every mutation. Diffs IDs to record deletions / undos.
   void _markDirty() {
     if (_suppressSync) return;
-
     final current = _currentIds();
     if (_knownIds.isNotEmpty) {
       final removed = _knownIds.difference(current);
@@ -403,7 +373,6 @@ class ExpenseStore extends ChangeNotifier {
       if (removed.isNotEmpty || restored.isNotEmpty) _persistTombstones();
     }
     _knownIds = current;
-
     _dirty = true;
     SharedPreferences.getInstance().then((p) => p.setBool(_kDirty, true));
     _schedulePush();
@@ -423,6 +392,7 @@ class ExpenseStore extends ChangeNotifier {
     transactions: List.of(_all),
     upcoming: List.of(_upcoming),
     budgets: Map.of(_budgets),
+    recurring: List.of(_recurring),
     exportedAt: DateTime.now(),
   );
 
@@ -432,7 +402,6 @@ class ExpenseStore extends ChangeNotifier {
       _upcoming.isNotEmpty ||
       _budgets.isNotEmpty;
 
-  /// Union by id. Local wins a true conflict; tombstoned ids are dropped.
   List<T> _mergeById<T>(
     List<T> local,
     List<T> remote,
@@ -500,7 +469,6 @@ class ExpenseStore extends ChangeNotifier {
         upcoming: _upcoming,
         budgets: _budgets,
       );
-
       _knownIds = _currentIds();
       _dirty = false;
       lastSyncedAt = DateTime.now();
@@ -512,10 +480,6 @@ class ExpenseStore extends ChangeNotifier {
     }
   }
 
-  /// Never loses data:
-  ///  - cloud empty  -> push local
-  ///  - local empty  -> pull cloud
-  ///  - both have data -> MERGE, then write both sides
   Future<String> reconcileWithCloud() async {
     final cloud = _cloud;
     if (cloud == null) return 'offline';
@@ -551,6 +515,7 @@ class ExpenseStore extends ChangeNotifier {
         transactions: _mergeById(_all, remote.transactions, (t) => t.id),
         upcoming: _mergeById(_upcoming, remote.upcoming, (u) => u.id),
         budgets: _mergeBudgets(_budgets, remote.budgets),
+        recurring: const [],
         exportedAt: DateTime.now(),
       );
       await _applyLocally(merged);
@@ -578,13 +543,11 @@ class ExpenseStore extends ChangeNotifier {
     }
   }
 
-  /// Manual "Sync now" from Settings.
   Future<void> syncNow() async {
     if (_cloud == null) return;
     await _pushToCloud(force: true);
   }
 
-  // ---------- Basics ----------
   bool get isLoaded => _loaded;
   DateTime get month => _month;
   bool get isCurrentMonth => _sameMonth(_month, DateTime.now());
@@ -594,26 +557,22 @@ class ExpenseStore extends ChangeNotifier {
   Future<void> load() async {
     try {
       _all = await _storage.load();
-    } catch (e, s) {
-      debugPrint('Could not read transactions: $e\n$s');
+    } catch (e) {
       _all = [];
     }
     try {
       _accounts = await _storage.loadAccounts();
-    } catch (e, s) {
-      debugPrint('Could not read accounts: $e\n$s');
+    } catch (e) {
       _accounts = [];
     }
     try {
       _upcoming = await _storage.loadUpcoming();
-    } catch (e, s) {
-      debugPrint('Could not read upcoming payments: $e\n$s');
+    } catch (e) {
       _upcoming = [];
     }
     try {
       _budgets = await _storage.loadBudgets();
-    } catch (e, s) {
-      debugPrint('Could not read budgets: $e\n$s');
+    } catch (e) {
       _budgets = {};
     }
     _sortNewestFirst();
@@ -621,11 +580,9 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ---------- Accounts and scope ----------
   List<Account> get accounts => List.unmodifiable(_accounts);
   bool get hasAccounts => _accounts.isNotEmpty;
 
-  /// The account the screen is focused on, or null for "all accounts".
   Account? get focusAccount {
     final id = _selectedAccountId;
     if (id != null) {
@@ -657,8 +614,6 @@ class ExpenseStore extends ChangeNotifier {
     return null;
   }
 
-  // ---------- Balances ----------
-  /// Balance of one account as of [until]. Transfers move money between accounts.
   int balanceAt(String accountId, DateTime until) {
     final account = _accountById(accountId);
     if (account == null) return 0;
@@ -679,25 +634,21 @@ class ExpenseStore extends ChangeNotifier {
   }
 
   int balanceNow(String accountId) => balanceAt(accountId, _farFuture);
-
   int get totalAllBalancePaise =>
       _accounts.fold<int>(0, (sum, a) => sum + balanceNow(a.id));
 
-  /// Balance for the focused account (or all accounts), right now.
   int get scopeBalancePaise {
     final f = focusAccount;
     if (f != null) return balanceNow(f.id);
     return totalAllBalancePaise;
   }
 
-  /// Balance for the focused account (or all accounts) at the end of the selected month.
   int get scopeBalanceAtMonthEnd {
     final f = focusAccount;
     if (f != null) return balanceAt(f.id, monthEnd);
     return _accounts.fold<int>(0, (sum, a) => sum + balanceAt(a.id, monthEnd));
   }
 
-  /// Shown on the account card: live balance this month, month-end for past months.
   int get periodBalancePaise =>
       isCurrentMonth ? scopeBalancePaise : scopeBalanceAtMonthEnd;
 
@@ -718,8 +669,6 @@ class ExpenseStore extends ChangeNotifier {
     await _persistAccounts();
   }
 
-  /// Edits name, style and current balance. The starting amount is recomputed
-  /// so the balance matches what the user typed.
   Future<void> updateAccount({
     required String id,
     required String name,
@@ -740,23 +689,17 @@ class ExpenseStore extends ChangeNotifier {
     await _persistAccounts();
   }
 
-  // ---------- Deleting accounts ----------
-
   int transactionCountFor(String accountId) => _all
       .where((t) => t.accountId == accountId || t.toAccountId == accountId)
       .length;
-
   int upcomingCountFor(String accountId) =>
       _upcoming.where((u) => u.accountId == accountId).length;
-
   bool hasTransfersFor(String accountId) => _all.any(
     (t) =>
         t.isTransfer &&
         (t.accountId == accountId || t.toAccountId == accountId),
   );
 
-  /// Deletes the account plus its transactions and upcoming payments.
-  /// Returns a bundle so the caller can offer Undo.
   Future<DeletedAccountBundle?> deleteAccount(String id) async {
     final account = _accountById(id);
     if (account == null) return null;
@@ -786,7 +729,6 @@ class ExpenseStore extends ChangeNotifier {
     _upcoming.addAll(bundle.upcoming);
     _sortNewestFirst();
     notifyListeners();
-
     await _storage.restoreAccountBundle(
       account: bundle.account,
       transactions: bundle.transactions,
@@ -795,10 +737,8 @@ class ExpenseStore extends ChangeNotifier {
     _markDirty();
   }
 
-  // ---------- Month and totals ----------
   List<Transaction> get monthTransactions =>
       _all.where((t) => _sameMonth(t.date, _month) && _inScope(t)).toList();
-
   int get incomePaise => _sumType(TxType.income, monthTransactions);
   int get expensePaise => _sumType(TxType.expense, monthTransactions);
   int get balancePaise => incomePaise - expensePaise;
@@ -818,8 +758,6 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ---------- Reports ----------
-  /// Expense totals per category for the selected month, largest first.
   Map<Category, int> get expenseByCategory {
     final totals = <Category, int>{};
     for (final t in monthTransactions) {
@@ -835,7 +773,6 @@ class ExpenseStore extends ChangeNotifier {
     return Map.fromEntries(sorted);
   }
 
-  /// Expense totals grouped by name (custom names for Other), largest first.
   List<SpendGroup> get spendBreakdown {
     final totals = <String, int>{};
     final categories = <String, Category>{};
@@ -852,7 +789,8 @@ class ExpenseStore extends ChangeNotifier {
     final groups = [
       for (final e in totals.entries)
         SpendGroup(e.key, categories[e.key]!, e.value),
-    ]..sort((a, b) => b.paise.compareTo(a.paise));
+    ];
+    groups.sort((a, b) => b.paise.compareTo(a.paise));
     return groups;
   }
 
@@ -860,7 +798,6 @@ class ExpenseStore extends ChangeNotifier {
       .where((t) => t.type == TxType.expense && t.groupLabel == label)
       .toList();
 
-  /// Custom "Other" names used before, for quick picks.
   List<String> get customLabels {
     final names = <String>{};
     for (final t in _all) {
@@ -870,7 +807,6 @@ class ExpenseStore extends ChangeNotifier {
     return names.toList();
   }
 
-  /// Daily spend from the first logged day, up to [maxDays] days ending today.
   List<DayTotal> recentDayTotals({int maxDays = 7}) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -898,9 +834,6 @@ class ExpenseStore extends ChangeNotifier {
     });
   }
 
-  // ---------- Backup / restore ----------
-
-  /// Re-reads everything from storage.
   Future<void> reload() async {
     try {
       _all = await _storage.load();
@@ -916,7 +849,6 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Replaces ALL data with a backup. One atomic write.
   Future<void> replaceAllData({
     required List<Account> accounts,
     required List<Transaction> transactions,
@@ -936,8 +868,6 @@ class ExpenseStore extends ChangeNotifier {
     _selectedAccountId = null;
     _sortNewestFirst();
 
-    // A manual restore is a fresh start: forget old deletions and
-    // overwrite the cloud with exactly this snapshot.
     _tombstones.clear();
     await _persistTombstones();
     _knownIds = _currentIds();
@@ -949,9 +879,6 @@ class ExpenseStore extends ChangeNotifier {
     _schedulePush();
   }
 
-  // ---------- Search ----------
-
-  /// Searches every transaction in every month, inside the focused account.
   List<Transaction> searchTransactions({
     String query = '',
     TxType? type,
@@ -980,11 +907,9 @@ class ExpenseStore extends ChangeNotifier {
     }).toList();
   }
 
-  /// Sum of one type across any list of transactions.
   int sumType(TxType type, Iterable<Transaction> items) =>
       _sumType(type, items);
 
-  // ---------- Transactions ----------
   Future<void> add(Transaction t) async {
     _all.add(t);
     _sortNewestFirst();
@@ -1007,7 +932,6 @@ class ExpenseStore extends ChangeNotifier {
     await _persistTransactions();
   }
 
-  // ---------- Upcoming payments ----------
   List<Upcoming> get upcoming {
     final list = List.of(_upcoming)
       ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
@@ -1017,7 +941,6 @@ class ExpenseStore extends ChangeNotifier {
   int upcomingTotalPaise({String? accountId}) => _upcoming
       .where((u) => accountId == null || u.accountId == accountId)
       .fold<int>(0, (sum, u) => sum + u.amountPaise);
-
   int get scopeUpcomingPaise => upcomingTotalPaise(accountId: focusAccount?.id);
 
   Future<void> addUpcoming(Upcoming u) async {
@@ -1032,8 +955,6 @@ class ExpenseStore extends ChangeNotifier {
     await _persistUpcoming();
   }
 
-  /// Turns an upcoming payment into a spend today. [accountId] is the account
-  /// the money came from; it defaults to the account the payment was planned on.
   Future<void> markUpcomingPaid(Upcoming u, {String? accountId}) async {
     final i = _upcoming.indexWhere((x) => x.id == u.id);
     if (i == -1) return;
@@ -1055,16 +976,13 @@ class ExpenseStore extends ChangeNotifier {
     await Future.wait<void>([_persistTransactions(), _persistUpcoming()]);
   }
 
-  // ---------- Budgets ----------
   Map<String, int> get budgets => Map.unmodifiable(_budgets);
   int? budgetFor(String label) => _budgets[label];
-
   int spentFor(String label) => _sumType(
     TxType.expense,
     monthTransactions.where((t) => t.groupLabel == label),
   );
 
-  /// Pass null (or 0) to remove the budget.
   Future<void> setBudget(String label, int? paise) async {
     if (paise == null || paise <= 0) {
       _budgets.remove(label);
@@ -1084,7 +1002,6 @@ class ExpenseStore extends ChangeNotifier {
     }
   }
 
-  // ---------- Helpers ----------
   void _sortNewestFirst() => _all.sort((a, b) => b.date.compareTo(a.date));
 
   Future<void> _persistTransactions() async {
@@ -1104,7 +1021,6 @@ class ExpenseStore extends ChangeNotifier {
 
   static bool _sameMonth(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month;
-
   static int _sumType(TxType type, Iterable<Transaction> items) => items
       .where((t) => t.type == type)
       .fold<int>(0, (sum, t) => sum + t.amountPaise);
@@ -1116,7 +1032,6 @@ class RemovedAccount {
     required this.transactions,
     required this.upcoming,
   });
-
   final Account account;
   final List<Transaction> transactions;
   final List<Upcoming> upcoming;

@@ -75,8 +75,6 @@ class RecurringRule {
   final DateTime startDate;
   final DateTime? endDate;
   final bool paused;
-
-  /// Highest occurrence index already posted. -1 = nothing posted yet.
   final int lastIndex;
   final DateTime createdAt;
 
@@ -88,7 +86,6 @@ class RecurringRule {
     return category.label;
   }
 
-  /// Deterministic ID so re-running can never create a duplicate.
   String transactionIdFor(int index) => '$id#$index';
 
   DateTime occurrenceAt(int index) {
@@ -106,7 +103,6 @@ class RecurringRule {
     }
   }
 
-  /// Always clamps from the ORIGINAL anchor day: Jan 31 -> Feb 28 -> Mar 31.
   static DateTime _addMonths(DateTime anchor, int months) {
     final total = anchor.year * 12 + (anchor.month - 1) + months;
     final y = total ~/ 12;
@@ -178,20 +174,27 @@ class RecurringRule {
   static int _toInt(Object? v) =>
       v is num ? v.round() : int.tryParse('$v') ?? 0;
 
-  static RecurringRule fromJson(Map<String, dynamic> j) => RecurringRule(
-    id: '${j['id']}',
-    title: '${j['title']}',
-    amountPaise: _toInt(j['amountPaise']),
-    type: _txTypeFrom(j['type']),
-    category: _categoryFrom(j['category']),
-    customLabel: j['customLabel']?.toString(),
-    accountId: '${j['accountId']}',
-    frequency: recurFreqFrom(j['frequency'] as String?),
-    interval: (j['interval'] as num?)?.round() ?? 1,
-    startDate: DateTime.tryParse('${j['startDate']}') ?? DateTime.now(),
-    endDate: j['endDate'] == null ? null : DateTime.tryParse('${j['endDate']}'),
-    paused: j['paused'] == true,
-    lastIndex: (j['lastIndex'] as num?)?.round() ?? -1,
-    createdAt: DateTime.tryParse('${j['createdAt']}'),
-  );
+  static RecurringRule fromJson(Map<String, dynamic> j) {
+    final rawAmount = _toInt(j['amountPaise']);
+    return RecurringRule(
+      id: '${j['id']}',
+      title: '${j['title']}',
+      amountPaise: rawAmount < 0 ? 0 : rawAmount,
+      type: _txTypeFrom(j['type']),
+      category: _categoryFrom(j['category']),
+      customLabel: j['customLabel']?.toString(),
+      accountId: '${j['accountId']}',
+      frequency: recurFreqFrom(j['frequency'] as String?),
+      interval: (j['interval'] as num?)?.round() ?? 1,
+      startDate: DateTime.tryParse('${j['startDate']}') ?? DateTime.now(),
+      endDate: j['endDate'] == null
+          ? null
+          : DateTime.tryParse('${j['endDate']}'),
+      paused: j['paused'] == true,
+      lastIndex: (j['lastIndex'] as num?)?.round() ?? -1,
+      createdAt:
+          DateTime.tryParse('${j['createdAt']}') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
+    );
+  }
 }
