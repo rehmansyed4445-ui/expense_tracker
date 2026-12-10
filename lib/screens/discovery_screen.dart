@@ -4,18 +4,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import '../services/discovery_actions.dart';
 import '../services/discovery_service.dart';
+import '../theme/palette.dart';
 import '../widgets/ambient_background.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_surfaces.dart';
 import '../widgets/discovery_ring.dart';
 import '../widgets/spendora_brand.dart';
 import '../widgets/ui.dart';
-
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-const Color _kCreamText = Color(0xFFF7EFE0);
-const Color _kInk = Color(0xFF1C1B18);
 
 Future<void> openDiscovery(BuildContext context) {
   DiscoveryNudge.registerActivity();
@@ -104,6 +99,11 @@ class _DiscoveryScreenState extends State<DiscoveryScreen>
     DiscoveryNudge.registerActivity();
     try {
       await runDiscoveryAction(context, m);
+    } catch (e, st) {
+      debugPrint('Discovery action failed: $e\n$st');
+      if (mounted) {
+        showAppToast(context, message: 'Something went wrong. Try again.');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -166,7 +166,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen>
                 Icon(
                   done ? Icons.verified_rounded : Icons.radio_button_unchecked,
                   size: 16,
-                  color: done ? _kTealLight : chapter.hue,
+                  color: done ? Palette.tealLight : chapter.hue,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -200,8 +200,8 @@ class _DiscoveryScreenState extends State<DiscoveryScreen>
                   _run(m);
                 },
                 style: FilledButton.styleFrom(
-                  backgroundColor: _kInk,
-                  foregroundColor: _kCreamText,
+                  backgroundColor: Palette.ink,
+                  foregroundColor: Palette.creamText,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -209,7 +209,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen>
                 icon: Icon(
                   done ? Icons.replay_rounded : Icons.bolt_rounded,
                   size: 18,
-                  color: _kCreamText,
+                  color: Palette.creamText,
                 ),
                 label: Text(
                   done ? 'Open it again' : 'Try this now',
@@ -329,7 +329,6 @@ class _DiscoveryScreenState extends State<DiscoveryScreen>
           ),
           body: AmbientBackground(
             child: AppScroll(
-              controller: _scroll,
               child: CustomScrollView(
                 controller: _scroll,
                 physics: const BouncingScrollPhysics(
@@ -474,10 +473,12 @@ class _DiscoveryScreenState extends State<DiscoveryScreen>
                       height: 32,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        color: _filter == f ? _kInk : s.surfaceContainerLowest,
+                        color: _filter == f
+                            ? Palette.ink
+                            : s.surfaceContainerLowest,
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
-                          color: _filter == f ? _kInk : s.outlineVariant,
+                          color: _filter == f ? Palette.ink : s.outlineVariant,
                         ),
                       ),
                       child: Row(
@@ -488,7 +489,9 @@ class _DiscoveryScreenState extends State<DiscoveryScreen>
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
-                              color: _filter == f ? _kCreamText : s.onSurface,
+                              color: _filter == f
+                                  ? Palette.creamText
+                                  : s.onSurface,
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -498,7 +501,7 @@ class _DiscoveryScreenState extends State<DiscoveryScreen>
                               fontSize: 11.5,
                               fontWeight: FontWeight.w800,
                               color: _filter == f
-                                  ? _kCreamText.withValues(alpha: 0.7)
+                                  ? Palette.creamText.withValues(alpha: 0.7)
                                   : s.onSurfaceVariant,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
@@ -582,9 +585,6 @@ class _DiscoveryScreenState extends State<DiscoveryScreen>
   }
 }
 
-// -------------------------------------------------------------- guide card
-
-/// The stamp card: seventeen collected marks instead of a dial.
 class _GuideCard extends StatelessWidget {
   const _GuideCard({
     required this.confetti,
@@ -610,7 +610,7 @@ class _GuideCard extends StatelessWidget {
           border: Border.all(color: s.outlineVariant),
           boxShadow: [
             BoxShadow(
-              color: _kInk.withValues(alpha: 0.07),
+              color: Palette.ink.withValues(alpha: 0.07),
               blurRadius: 22,
               offset: const Offset(0, 9),
             ),
@@ -1025,8 +1025,6 @@ class _RailDelegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(covariant _RailDelegate oldDelegate) => true;
 }
 
-// ---------------------------------------------------------------- spotlight
-
 class _Spotlight extends StatelessWidget {
   const _Spotlight({
     required this.milestone,
@@ -1054,7 +1052,7 @@ class _Spotlight extends StatelessWidget {
           border: Border.all(color: c.hue.withValues(alpha: 0.35)),
           boxShadow: [
             BoxShadow(
-              color: _kInk.withValues(alpha: 0.05),
+              color: Palette.ink.withValues(alpha: 0.05),
               blurRadius: 16,
               offset: const Offset(0, 6),
             ),
@@ -1149,8 +1147,8 @@ class _Spotlight extends StatelessWidget {
                           child: FilledButton.icon(
                             onPressed: busy ? null : onRun,
                             style: FilledButton.styleFrom(
-                              backgroundColor: _kInk,
-                              foregroundColor: _kCreamText,
+                              backgroundColor: Palette.ink,
+                              foregroundColor: Palette.creamText,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
@@ -1158,7 +1156,7 @@ class _Spotlight extends StatelessWidget {
                             icon: const Icon(
                               Icons.bolt_rounded,
                               size: 17,
-                              color: _kCreamText,
+                              color: Palette.creamText,
                             ),
                             label: const Text(
                               'Try this',
@@ -1202,8 +1200,6 @@ class _Spotlight extends StatelessWidget {
     );
   }
 }
-
-// ------------------------------------------------------------ chapter block
 
 class _ChapterBlock extends StatefulWidget {
   const _ChapterBlock({
@@ -1573,8 +1569,6 @@ class _MilestoneTileState extends State<_MilestoneTile> {
   }
 }
 
-// -------------------------------------------------------------- recent + tips
-
 class _RecentBlock extends StatelessWidget {
   const _RecentBlock({
     required this.items,
@@ -1671,7 +1665,6 @@ class _RecentBlock extends StatelessWidget {
   }
 }
 
-/// The off switch. Tips only fire while the user is genuinely idle.
 class _TipsCard extends StatelessWidget {
   const _TipsCard();
 
@@ -1758,12 +1751,12 @@ class _TipsCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: interval == option
-                                ? _kInk
+                                ? Palette.ink
                                 : s.surfaceContainerLow,
                             borderRadius: BorderRadius.circular(999),
                             border: Border.all(
                               color: interval == option
-                                  ? _kInk
+                                  ? Palette.ink
                                   : s.outlineVariant,
                             ),
                           ),
@@ -1773,7 +1766,7 @@ class _TipsCard extends StatelessWidget {
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
                               color: interval == option
-                                  ? _kCreamText
+                                  ? Palette.creamText
                                   : s.onSurface,
                             ),
                           ),

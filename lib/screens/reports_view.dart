@@ -3,16 +3,12 @@ import 'package:flutter/material.dart';
 import '../models/transaction.dart';
 import '../state/expense_store.dart';
 import '../theme/app_theme.dart';
+import '../theme/palette.dart';
 import '../utils/format.dart';
 import '../widgets/app_surfaces.dart';
 import '../widgets/home_header.dart';
 import '../widgets/quick_add.dart';
 import '../services/report_export_service.dart';
-
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-const Color _kCreamText = Color(0xFFF7EFE0);
 
 enum _Sort { amount, count, name }
 
@@ -205,7 +201,7 @@ class _Summary extends StatelessWidget {
         border: Border.all(color: s.outlineVariant.withValues(alpha: 0.85)),
         boxShadow: [
           BoxShadow(
-            color: _kTealDark.withValues(alpha: 0.07),
+            color: Palette.tealDark.withValues(alpha: 0.07),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -219,7 +215,7 @@ class _Summary extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [_kTealLight, _kTealDark],
+                colors: [Palette.tealLight, Palette.tealDark],
               ),
               borderRadius: BorderRadius.vertical(top: Radius.circular(19)),
             ),
@@ -235,7 +231,7 @@ class _Summary extends StatelessWidget {
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.2,
-                          color: _kCreamText.withValues(alpha: 0.72),
+                          color: Palette.creamText.withValues(alpha: 0.72),
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -245,7 +241,7 @@ class _Summary extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11.5,
-                          color: _kCreamText.withValues(alpha: 0.65),
+                          color: Palette.creamText.withValues(alpha: 0.65),
                         ),
                       ),
                     ],
@@ -258,7 +254,9 @@ class _Summary extends StatelessWidget {
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.5,
-                    color: net < 0 ? const Color(0xFFF6B8A8) : _kMintAccent,
+                    color: net < 0
+                        ? const Color(0xFFF6B8A8)
+                        : Palette.mintAccent,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -509,7 +507,7 @@ class _RingCard extends StatelessWidget {
         border: Border.all(color: s.outlineVariant.withValues(alpha: 0.85)),
         boxShadow: [
           BoxShadow(
-            color: _kTealDark.withValues(alpha: 0.05),
+            color: Palette.tealDark.withValues(alpha: 0.05),
             blurRadius: 16,
             offset: const Offset(0, 5),
           ),
@@ -708,8 +706,6 @@ class _Ring extends CustomPainter {
   }
 
   @override
-  // FIX: buckets are rebuilt every frame; comparing only length/grand missed
-  // amount shifts between categories. Repainting is cheap, so always repaint.
   bool shouldRepaint(_Ring old) => true;
 }
 
@@ -795,8 +791,7 @@ class _CategoryCard extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  '#$rank · ${bucket.items.length} entries · '
-                                  '${(share * 100).toStringAsFixed(1)}%',
+                                  '#$rank · ${bucket.items.length} entries · ${(share * 100).toStringAsFixed(1)}%',
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     color: s.onSurfaceVariant,
@@ -813,8 +808,7 @@ class _CategoryCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                '${flow == _Flow.spent ? '−' : '+'} '
-                                '${formatRupees(bucket.total / 100)}',
+                                '${flow == _Flow.spent ? '−' : '+'} ${formatRupees(bucket.total / 100)}',
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,

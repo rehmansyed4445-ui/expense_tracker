@@ -136,6 +136,13 @@ class _DashboardViewState extends State<DashboardView> {
                       pinned: true,
                       delegate: _PinnedMonthAndHeaderDelegate(
                         extent: pinnedSubHeaderExtent,
+                        signature: Object.hash(
+                          txs.length,
+                          _railOpen,
+                          store.month.year,
+                          store.month.month,
+                          compactMonth,
+                        ),
                         builder: (context, overlapsContent) {
                           return Container(
                             decoration: BoxDecoration(
@@ -213,9 +220,14 @@ class _DashboardViewState extends State<DashboardView> {
 }
 
 class _PinnedMonthAndHeaderDelegate extends SliverPersistentHeaderDelegate {
-  _PinnedMonthAndHeaderDelegate({required this.extent, required this.builder});
+  _PinnedMonthAndHeaderDelegate({
+    required this.extent,
+    required this.builder,
+    required this.signature,
+  });
   final double extent;
   final Widget Function(BuildContext context, bool overlapsContent) builder;
+  final Object signature;
 
   @override
   double get minExtent => extent;
@@ -233,12 +245,9 @@ class _PinnedMonthAndHeaderDelegate extends SliverPersistentHeaderDelegate {
     );
   }
 
-  // FIX: comparing only extent kept a stale header whenever the transaction
-  // count, rail toggle or month label changed but the height did not — the
-  // pinned count badge and rail arrow froze at their old values. The builder
-  // closure captures fresh state every build; rebuilding is cheap.
   @override
   bool shouldRebuild(covariant _PinnedMonthAndHeaderDelegate oldDelegate) {
-    return true;
+    return oldDelegate.extent != extent ||
+        !identical(oldDelegate.signature, signature);
   }
 }

@@ -5,16 +5,11 @@ import '../models/recurring.dart';
 import '../models/transaction.dart';
 import '../state/expense_store.dart';
 import '../theme/app_theme.dart';
+import '../theme/palette.dart';
 import '../utils/format.dart';
 import '../widgets/app_sheet.dart';
 import '../widgets/app_surfaces.dart';
 import '../widgets/micro_motion.dart';
-
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-const Color _kCreamText = Color(0xFFF7EFE0);
-const Color _kWhiteAccent = Colors.white;
 
 Future<void> openRecurring(BuildContext context, ExpenseStore store) {
   return Navigator.of(
@@ -205,15 +200,15 @@ class _RecurringScreenState extends State<RecurringScreen>
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [_kTealLight, _kTealDark],
+                          colors: [Palette.tealLight, Palette.tealDark],
                         ),
                         borderRadius: BorderRadius.circular(24),
                         border: Border.all(
-                          color: _kMintAccent.withValues(alpha: 0.25),
+                          color: Palette.mintAccent.withValues(alpha: 0.25),
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: _kTealDark.withValues(alpha: 0.18),
+                            color: Palette.tealDark.withValues(alpha: 0.18),
                             blurRadius: 20,
                             offset: const Offset(0, 8),
                           ),
@@ -222,7 +217,7 @@ class _RecurringScreenState extends State<RecurringScreen>
                       child: const Icon(
                         Icons.autorenew_rounded,
                         size: 32,
-                        color: _kMintAccent,
+                        color: Palette.mintAccent,
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -251,8 +246,8 @@ class _RecurringScreenState extends State<RecurringScreen>
                       onTap: () => _openEditor(context, store, null),
                       child: FilledButton.icon(
                         style: FilledButton.styleFrom(
-                          backgroundColor: _kTealDark,
-                          foregroundColor: _kCreamText,
+                          backgroundColor: Palette.tealDark,
+                          foregroundColor: Palette.creamText,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 20,
                             vertical: 12,
@@ -262,10 +257,10 @@ class _RecurringScreenState extends State<RecurringScreen>
                           ),
                         ),
                         onPressed: () => _openEditor(context, store, null),
-                        icon: Icon(
+                        icon: const Icon(
                           Icons.add_rounded,
                           size: 18,
-                          color: _kMintAccent,
+                          color: Palette.mintAccent,
                         ),
                         label: const Text('Create a rule'),
                       ),
@@ -295,15 +290,15 @@ class _RecurringScreenState extends State<RecurringScreen>
                     gradient: const LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [_kTealLight, _kTealDark],
+                      colors: [Palette.tealLight, Palette.tealDark],
                     ),
                     borderRadius: BorderRadius.circular(22),
                     border: Border.all(
-                      color: _kMintAccent.withValues(alpha: 0.22),
+                      color: Palette.mintAccent.withValues(alpha: 0.22),
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: _kTealDark.withValues(alpha: 0.16),
+                        color: Palette.tealDark.withValues(alpha: 0.16),
                         blurRadius: 20,
                         offset: const Offset(0, 8),
                       ),
@@ -322,7 +317,7 @@ class _RecurringScreenState extends State<RecurringScreen>
                                   width: 6,
                                   height: 6,
                                   decoration: const BoxDecoration(
-                                    color: _kMintAccent,
+                                    color: Palette.mintAccent,
                                     shape: BoxShape.circle,
                                   ),
                                 ),
@@ -333,7 +328,9 @@ class _RecurringScreenState extends State<RecurringScreen>
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 1.2,
-                                    color: _kCreamText.withValues(alpha: 0.72),
+                                    color: Palette.creamText.withValues(
+                                      alpha: 0.72,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -348,7 +345,7 @@ class _RecurringScreenState extends State<RecurringScreen>
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: -0.6,
                                   height: 1.05,
-                                  color: _kCreamText,
+                                  color: Palette.creamText,
                                   fontFeatures: [FontFeature.tabularFigures()],
                                 ),
                               ),
@@ -358,7 +355,9 @@ class _RecurringScreenState extends State<RecurringScreen>
                               '${rules.length} rule${rules.length == 1 ? '' : 's'} total',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: _kCreamText.withValues(alpha: 0.68),
+                                color: Palette.creamText.withValues(
+                                  alpha: 0.68,
+                                ),
                                 fontFeatures: const [
                                   FontFeature.tabularFigures(),
                                 ],
@@ -374,10 +373,10 @@ class _RecurringScreenState extends State<RecurringScreen>
                             vertical: 10,
                           ),
                           decoration: BoxDecoration(
-                            color: _kMintAccent.withValues(alpha: 0.14),
+                            color: Palette.mintAccent.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(15),
                             border: Border.all(
-                              color: _kMintAccent.withValues(alpha: 0.30),
+                              color: Palette.mintAccent.withValues(alpha: 0.30),
                             ),
                           ),
                           child: Column(
@@ -389,7 +388,7 @@ class _RecurringScreenState extends State<RecurringScreen>
                                   fontSize: 9.5,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: 0.9,
-                                  color: _kMintAccent,
+                                  color: Palette.mintAccent,
                                 ),
                               ),
                               const SizedBox(height: 3),
@@ -400,7 +399,7 @@ class _RecurringScreenState extends State<RecurringScreen>
                                   style: const TextStyle(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w700,
-                                    color: _kCreamText,
+                                    color: Palette.creamText,
                                     fontFeatures: [
                                       FontFeature.tabularFigures(),
                                     ],
@@ -822,7 +821,7 @@ class _RuleEditorState extends State<_RuleEditor> {
     final s = Theme.of(context).colorScheme;
     final editing = widget.existing != null;
     final isSpent = _type == TxType.expense;
-    const Color amountAccent = _kWhiteAccent;
+    const Color amountAccent = Colors.white;
 
     final visibleCategories = Category.values
         .where((c) => c != Category.salary || _type == TxType.income)
@@ -843,8 +842,8 @@ class _RuleEditorState extends State<_RuleEditor> {
           child: FilledButton(
             onPressed: _saving ? null : _save,
             style: FilledButton.styleFrom(
-              backgroundColor: _kTealDark,
-              foregroundColor: _kWhiteAccent,
+              backgroundColor: Palette.tealDark,
+              foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -855,7 +854,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                     height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.2,
-                      color: _kWhiteAccent,
+                      color: Colors.white,
                     ),
                   )
                 : Row(
@@ -864,7 +863,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                       const Icon(
                         Icons.check_rounded,
                         size: 18,
-                        color: _kWhiteAccent,
+                        color: Colors.white,
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -892,13 +891,13 @@ class _RuleEditorState extends State<_RuleEditor> {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [_kTealLight, _kTealDark],
+                colors: [Palette.tealLight, Palette.tealDark],
               ),
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: _kWhiteAccent.withValues(alpha: 0.28)),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
               boxShadow: [
                 BoxShadow(
-                  color: _kTealDark.withValues(alpha: 0.18),
+                  color: Palette.tealDark.withValues(alpha: 0.18),
                   blurRadius: 18,
                   offset: const Offset(0, 7),
                 ),
@@ -917,7 +916,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                           fontSize: 9.5,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.1,
-                          color: _kCreamText.withValues(alpha: 0.72),
+                          color: Palette.creamText.withValues(alpha: 0.72),
                         ),
                       ),
                     ),
@@ -928,7 +927,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                         vertical: 3.5,
                       ),
                       decoration: BoxDecoration(
-                        color: _kWhiteAccent.withValues(alpha: 0.12),
+                        color: Colors.white.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
@@ -939,7 +938,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                         style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
-                          color: _kWhiteAccent,
+                          color: Colors.white,
                         ),
                       ),
                     ),
@@ -955,7 +954,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                       style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w700,
-                        color: _kWhiteAccent,
+                        color: Colors.white,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -974,7 +973,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                           fontSize: 32,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.8,
-                          color: _kWhiteAccent,
+                          color: Colors.white,
                           fontFeatures: [FontFeature.tabularFigures()],
                         ),
                         onChanged: (_) => setState(() {}),
@@ -985,7 +984,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                           hintStyle: TextStyle(
                             fontSize: 32,
                             fontWeight: FontWeight.w800,
-                            color: _kWhiteAccent.withValues(alpha: 0.35),
+                            color: Colors.white.withValues(alpha: 0.35),
                           ),
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
@@ -1017,11 +1016,11 @@ class _RuleEditorState extends State<_RuleEditor> {
                           ),
                           decoration: BoxDecoration(
                             color: _amount.text.trim() == '$preset'
-                                ? _kWhiteAccent
-                                : _kWhiteAccent.withValues(alpha: 0.09),
+                                ? Colors.white
+                                : Colors.white.withValues(alpha: 0.09),
                             borderRadius: BorderRadius.circular(999),
                             border: Border.all(
-                              color: _kWhiteAccent.withValues(alpha: 0.28),
+                              color: Colors.white.withValues(alpha: 0.28),
                             ),
                           ),
                           child: Text(
@@ -1030,8 +1029,8 @@ class _RuleEditorState extends State<_RuleEditor> {
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: _amount.text.trim() == '$preset'
-                                  ? _kTealDark
-                                  : _kWhiteAccent,
+                                  ? Palette.tealDark
+                                  : Colors.white,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
                               ],
@@ -1056,7 +1055,7 @@ class _RuleEditorState extends State<_RuleEditor> {
               fontWeight: FontWeight.w600,
               color: s.onSurface,
             ),
-            cursorColor: _kTealLight,
+            cursorColor: Palette.tealLight,
             decoration: InputDecoration(
               hintText: 'e.g. Rent, Salary, Netflix',
               hintStyle: TextStyle(
@@ -1066,7 +1065,7 @@ class _RuleEditorState extends State<_RuleEditor> {
               prefixIcon: const Icon(
                 Icons.edit_note_rounded,
                 size: 21,
-                color: _kTealLight,
+                color: Palette.tealLight,
               ),
               filled: true,
               fillColor: s.surfaceContainerLow,
@@ -1088,7 +1087,10 @@ class _RuleEditorState extends State<_RuleEditor> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
-                borderSide: const BorderSide(color: _kTealLight, width: 1.5),
+                borderSide: const BorderSide(
+                  color: Palette.tealLight,
+                  width: 1.5,
+                ),
               ),
             ),
           ),
@@ -1134,14 +1136,14 @@ class _RuleEditorState extends State<_RuleEditor> {
                             ? const LinearGradient(
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
-                                colors: [_kTealLight, _kTealDark],
+                                colors: [Palette.tealLight, Palette.tealDark],
                               )
                             : null,
                         color: selected ? null : s.surfaceContainerLow,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: selected
-                              ? _kWhiteAccent.withValues(alpha: 0.45)
+                              ? Colors.white.withValues(alpha: 0.45)
                               : s.outlineVariant.withValues(alpha: 0.8),
                           width: selected ? 1.2 : 1.0,
                         ),
@@ -1153,14 +1155,14 @@ class _RuleEditorState extends State<_RuleEditor> {
                             height: 34,
                             decoration: BoxDecoration(
                               color: selected
-                                  ? _kWhiteAccent.withValues(alpha: 0.14)
+                                  ? Colors.white.withValues(alpha: 0.14)
                                   : s.surfaceContainer,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Icon(
                               st.icon,
                               size: 17,
-                              color: selected ? _kWhiteAccent : st.color,
+                              color: selected ? Colors.white : st.color,
                             ),
                           ),
                           const SizedBox(width: 9),
@@ -1177,7 +1179,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
                                     color: selected
-                                        ? _kWhiteAccent
+                                        ? Colors.white
                                         : s.onSurface,
                                   ),
                                 ),
@@ -1190,7 +1192,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                     color: selected
-                                        ? _kWhiteAccent.withValues(alpha: 0.82)
+                                        ? Colors.white.withValues(alpha: 0.82)
                                         : s.onSurfaceVariant,
                                     fontFeatures: const [
                                       FontFeature.tabularFigures(),
@@ -1240,11 +1242,13 @@ class _RuleEditorState extends State<_RuleEditor> {
                     curve: Curves.easeOutCubic,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
-                      color: selected ? _kTealDark : s.surfaceContainerLow,
+                      color: selected
+                          ? Palette.tealDark
+                          : s.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: selected
-                            ? _kWhiteAccent.withValues(alpha: 0.45)
+                            ? Colors.white.withValues(alpha: 0.45)
                             : s.outlineVariant.withValues(alpha: 0.8),
                         width: selected ? 1.2 : 1.0,
                       ),
@@ -1256,16 +1260,14 @@ class _RuleEditorState extends State<_RuleEditor> {
                           height: 26,
                           decoration: BoxDecoration(
                             color: selected
-                                ? _kWhiteAccent.withValues(alpha: 0.14)
+                                ? Colors.white.withValues(alpha: 0.14)
                                 : s.surfaceContainer,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Icon(
                             c.icon,
                             size: 14.5,
-                            color: selected
-                                ? _kWhiteAccent
-                                : s.onSurfaceVariant,
+                            color: selected ? Colors.white : s.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(width: 7),
@@ -1279,7 +1281,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                               fontWeight: selected
                                   ? FontWeight.w700
                                   : FontWeight.w600,
-                              color: selected ? _kWhiteAccent : s.onSurface,
+                              color: selected ? Colors.white : s.onSurface,
                             ),
                           ),
                         ),
@@ -1301,7 +1303,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                 fontWeight: FontWeight.w600,
                 color: s.onSurface,
               ),
-              cursorColor: _kTealLight,
+              cursorColor: Palette.tealLight,
               decoration: InputDecoration(
                 labelText: 'Custom label for "Other"',
                 hintText: 'e.g. Subscription, Society',
@@ -1352,12 +1354,12 @@ class _RuleEditorState extends State<_RuleEditor> {
                           ),
                           decoration: BoxDecoration(
                             color: _freq == f
-                                ? _kTealDark
+                                ? Palette.tealDark
                                 : s.surfaceContainerLowest,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: _freq == f
-                                  ? _kWhiteAccent.withValues(alpha: 0.45)
+                                  ? Colors.white.withValues(alpha: 0.45)
                                   : s.outlineVariant.withValues(alpha: 0.8),
                             ),
                           ),
@@ -1366,7 +1368,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: _freq == f ? _kWhiteAccent : s.onSurface,
+                              color: _freq == f ? Colors.white : s.onSurface,
                             ),
                           ),
                         ),
@@ -1421,7 +1423,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide: const BorderSide(
-                              color: _kTealLight,
+                              color: Palette.tealLight,
                               width: 1.5,
                             ),
                           ),
@@ -1460,7 +1462,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                     child: const Icon(
                       Icons.event_available_rounded,
                       size: 16,
-                      color: _kTealLight,
+                      color: Palette.tealLight,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1506,7 +1508,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: _kTealLight,
+                        color: Palette.tealLight,
                       ),
                     ),
                   ),
@@ -1541,7 +1543,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                     child: const Icon(
                       Icons.event_busy_rounded,
                       size: 16,
-                      color: _kTealLight,
+                      color: Palette.tealLight,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1599,7 +1601,7 @@ class _RuleEditorState extends State<_RuleEditor> {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: _kTealLight,
+                          color: Palette.tealLight,
                         ),
                       ),
                     ),
@@ -1654,7 +1656,7 @@ class _RuleTypeBar extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   decoration: BoxDecoration(
                     color: selected == item.$1
-                        ? _kTealDark
+                        ? Palette.tealDark
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -1669,7 +1671,7 @@ class _RuleTypeBar extends StatelessWidget {
                           item.$3,
                           size: 15,
                           color: selected == item.$1
-                              ? _kWhiteAccent
+                              ? Colors.white
                               : s.onSurfaceVariant,
                         ),
                       ),
@@ -1680,7 +1682,7 @@ class _RuleTypeBar extends StatelessWidget {
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: selected == item.$1
-                              ? _kWhiteAccent
+                              ? Colors.white
                               : s.onSurfaceVariant,
                         ),
                       ),
@@ -1726,7 +1728,7 @@ class _RuleSectionHeading extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  color: _kTealLight,
+                  color: Palette.tealLight,
                 ),
               ),
             ),

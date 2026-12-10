@@ -7,6 +7,7 @@ import '../models/upcoming.dart';
 import '../services/discovery_service.dart';
 import '../state/expense_store.dart';
 import '../utils/format.dart';
+import '../theme/palette.dart';
 import '../widgets/add_action_sheet.dart';
 import '../widgets/ambient_background.dart';
 import '../widgets/budgets.dart';
@@ -18,14 +19,10 @@ import '../widgets/ui.dart';
 import '../widgets/upcoming_sheet.dart';
 import '../services/auth_service.dart';
 import '../services/home_widget_service.dart';
+import '../services/dismissed_store.dart';
 import 'dashboard_view.dart';
 import 'recurring_screen.dart';
 import 'reports_view.dart';
-
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-const Color _kCreamText = Color(0xFFF7EFE0);
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.store, required this.auth});
@@ -42,7 +39,7 @@ class _HomeScreenState extends State<HomeScreen>
   final ValueNotifier<double> _pos = ValueNotifier<double>(0);
   final ValueNotifier<double> _scrollElevation = ValueNotifier<double>(0);
   late final AnimationController _loaderPulseCtrl;
-  final Set<String> _dismissed = {};
+  final _dismissedStore = DismissedStore();
   DateTime? _lastBackAt;
   StreamSubscription<Uri?>? _widgetClickSub;
   Uri? _pendingWidgetUri;
@@ -53,6 +50,7 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   void initState() {
     super.initState();
+    _dismissedStore.load().then((_) => setState(() {}));
     _loaderPulseCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
@@ -180,14 +178,17 @@ class _HomeScreenState extends State<HomeScreen>
 
   Upcoming? _dueSoon(ExpenseStore store) {
     final limit = DateTime.now().add(const Duration(days: 3));
-    for (final u in store.upcoming) {
-      if (!_dismissed.contains(u.id) && !u.dueDate.isAfter(limit)) return u;
-    }
-    return null;
+    final hits =
+        store.upcoming
+            .where(
+              (u) =>
+                  !_dismissedStore.contains(u.id) && !u.dueDate.isAfter(limit),
+            )
+            .toList()
+          ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+    return hits.isEmpty ? null : hits.first;
   }
 
-  // FIX: budgets are keyed by category NAME. Comparing the Category enum to
-  // the String key never matched, so the over-budget badge stayed at 0.
   int _budgetsOverCount(ExpenseStore store) {
     final limits = store.budgets;
     if (limits.isEmpty) return 0;
@@ -390,9 +391,10 @@ class _HomeScreenState extends State<HomeScreen>
                                             );
                                             showUpcomingSheet(context, store);
                                           },
-                                          onClose: () => setState(
-                                            () => _dismissed.add(due.id),
-                                          ),
+                                          onClose: () async {
+                                            await _dismissedStore.add(due.id);
+                                            setState(() {});
+                                          },
                                         ),
                                 ),
                                 ValueListenableBuilder<double>(
@@ -498,7 +500,7 @@ class _UpcomingNoticeBannerState extends State<_UpcomingNoticeBanner> {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: _kTealDark.withValues(alpha: 0.08),
+                  color: Palette.tealDark.withValues(alpha: 0.08),
                   blurRadius: 16,
                   offset: const Offset(0, 6),
                 ),
@@ -662,7 +664,9 @@ class _ReportsTopBarState extends State<_ReportsTopBar> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [_kTealLight, _kTealDark]),
+              gradient: const LinearGradient(
+                colors: [Palette.tealLight, Palette.tealDark],
+              ),
               borderRadius: BorderRadius.circular(999),
             ),
             child: Row(
@@ -672,7 +676,7 @@ class _ReportsTopBarState extends State<_ReportsTopBar> {
                   width: 5,
                   height: 5,
                   decoration: const BoxDecoration(
-                    color: _kMintAccent,
+                    color: Palette.mintAccent,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -683,7 +687,7 @@ class _ReportsTopBarState extends State<_ReportsTopBar> {
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.0,
-                    color: _kCreamText,
+                    color: Palette.creamText,
                   ),
                 ),
               ],

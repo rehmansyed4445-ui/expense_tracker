@@ -2,16 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/transaction.dart';
 import '../state/expense_store.dart';
+import '../theme/palette.dart';
 import '../utils/format.dart';
 import '../widgets/quick_add.dart';
 import '../widgets/transaction_tile.dart';
 
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-const Color _kCreamText = Color(0xFFF7EFE0);
-
-/// Searches every transaction in every month, inside the focused account.
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key, required this.store});
   final ExpenseStore store;
@@ -73,7 +68,7 @@ class _SearchScreenState extends State<SearchScreen>
         title: TextField(
           controller: _controller,
           autofocus: true,
-          cursorColor: _kTealLight,
+          cursorColor: Palette.tealLight,
           textInputAction: TextInputAction.search,
           style: TextStyle(
             fontSize: 15.5,
@@ -175,22 +170,21 @@ class _SearchScreenState extends State<SearchScreen>
                           gradient: const LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [_kTealLight, _kTealDark],
+                            colors: [Palette.tealLight, Palette.tealDark],
                           ),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: _kMintAccent.withValues(alpha: 0.25),
+                            color: Palette.mintAccent.withValues(alpha: 0.25),
                           ),
                         ),
                         child: Row(
                           children: [
                             Text(
-                              '${results.length} '
-                              '${results.length == 1 ? 'result' : 'results'}',
+                              '${results.length} ${results.length == 1 ? 'result' : 'results'}',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: _kCreamText.withValues(alpha: 0.8),
+                                color: Palette.creamText.withValues(alpha: 0.8),
                                 fontFeatures: const [
                                   FontFeature.tabularFigures(),
                                 ],
@@ -215,7 +209,9 @@ class _SearchScreenState extends State<SearchScreen>
                                 child: Text(
                                   '·',
                                   style: TextStyle(
-                                    color: _kCreamText.withValues(alpha: 0.5),
+                                    color: Palette.creamText.withValues(
+                                      alpha: 0.5,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -223,7 +219,7 @@ class _SearchScreenState extends State<SearchScreen>
                               Text(
                                 '+${formatRupees(received / 100)}',
                                 style: const TextStyle(
-                                  color: _kMintAccent,
+                                  color: Palette.mintAccent,
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13,
                                   fontFeatures: [FontFeature.tabularFigures()],
@@ -392,7 +388,6 @@ class _AnimatedFilterChip extends StatefulWidget {
     required this.scheme,
     this.icon,
   });
-
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -430,14 +425,14 @@ class _AnimatedFilterChipState extends State<_AnimatedFilterChip> {
                 ? const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [_kTealLight, _kTealDark],
+                    colors: [Palette.tealLight, Palette.tealDark],
                   )
                 : null,
             color: selected ? null : scheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
               color: selected
-                  ? _kMintAccent.withValues(alpha: 0.45)
+                  ? Palette.mintAccent.withValues(alpha: 0.45)
                   : scheme.outlineVariant.withValues(alpha: 0.8),
             ),
           ),
@@ -448,7 +443,7 @@ class _AnimatedFilterChipState extends State<_AnimatedFilterChip> {
                 Icon(
                   widget.icon,
                   size: 15,
-                  color: selected ? _kMintAccent : _kTealLight,
+                  color: selected ? Palette.mintAccent : Palette.tealLight,
                 ),
                 const SizedBox(width: 5),
               ],
@@ -457,7 +452,7 @@ class _AnimatedFilterChipState extends State<_AnimatedFilterChip> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  color: selected ? _kCreamText : scheme.onSurface,
+                  color: selected ? Palette.creamText : scheme.onSurface,
                 ),
               ),
             ],
@@ -489,15 +484,17 @@ class _EmptyState extends StatelessWidget {
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [_kTealLight, _kTealDark],
+                  colors: [Palette.tealLight, Palette.tealDark],
                 ),
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: _kMintAccent.withValues(alpha: 0.25)),
+                border: Border.all(
+                  color: Palette.mintAccent.withValues(alpha: 0.25),
+                ),
               ),
               child: Icon(
                 hasFilters ? Icons.search_off_rounded : Icons.search_rounded,
                 size: 30,
-                color: _kMintAccent,
+                color: Palette.mintAccent,
               ),
             ),
             const SizedBox(height: 16),
@@ -519,8 +516,8 @@ class _EmptyState extends StatelessWidget {
               const SizedBox(height: 18),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: _kTealDark,
-                  foregroundColor: _kCreamText,
+                  backgroundColor: Palette.tealDark,
+                  foregroundColor: Palette.creamText,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

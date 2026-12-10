@@ -8,11 +8,12 @@ import '../widgets/ambient_background.dart';
 import '../widgets/app_surfaces.dart';
 import '../widgets/pin_pad.dart';
 import '../widgets/spendora_brand.dart';
+import '../theme/palette.dart';
 
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-const Color _kCreamText = Color(0xFFF7EFE0);
+
+
+
+
 
 class LockScreen extends StatefulWidget {
   const LockScreen({super.key, required this.store, required this.auth});
@@ -297,7 +298,7 @@ class _LockScreenState extends State<LockScreen> with TickerProviderStateMixin {
                         ),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [_kTealLight, _kTealDark],
+                            colors: [Palette.tealLight, Palette.tealDark],
                           ),
                           borderRadius: BorderRadius.circular(999),
                         ),
@@ -307,7 +308,7 @@ class _LockScreenState extends State<LockScreen> with TickerProviderStateMixin {
                             Icon(
                               Icons.lock_rounded,
                               size: 11,
-                              color: _kMintAccent,
+                              color: Palette.mintAccent,
                             ),
                             SizedBox(width: 5),
                             Text(
@@ -316,7 +317,7 @@ class _LockScreenState extends State<LockScreen> with TickerProviderStateMixin {
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 1.0,
-                                color: _kCreamText,
+                                color: Palette.creamText,
                               ),
                             ),
                           ],
@@ -375,15 +376,15 @@ class _LockScreenState extends State<LockScreen> with TickerProviderStateMixin {
                               height: 44,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: _kMintAccent.withValues(alpha: 0.24),
+                                color: Palette.mintAccent.withValues(alpha: 0.24),
                                 border: Border.all(
-                                  color: _kTealLight.withValues(alpha: 0.5),
+                                  color: Palette.tealLight.withValues(alpha: 0.5),
                                 ),
                               ),
                               child: const Icon(
                                 Icons.lock_open_rounded,
                                 size: 21,
-                                color: _kTealDark,
+                                color: Palette.tealDark,
                               ),
                             )
                           : _checking
@@ -471,3 +472,4 @@ class _LockScreenState extends State<LockScreen> with TickerProviderStateMixin {
     );
   }
 }
+

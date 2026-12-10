@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import '../theme/palette.dart';
 import '../widgets/ambient_background.dart';
 import '../widgets/spendora_brand.dart';
 
@@ -42,7 +43,6 @@ class _SignInScreenState extends State<SignInScreen>
             curve: const Interval(0.0, 0.40, curve: Curves.easeOutCubic),
           ),
         );
-
     _cardFade = CurvedAnimation(
       parent: _controller,
       curve: const Interval(0.14, 0.58, curve: Curves.easeOut),
@@ -54,7 +54,6 @@ class _SignInScreenState extends State<SignInScreen>
             curve: const Interval(0.14, 0.62, curve: Curves.easeOutCubic),
           ),
         );
-
     _copyFade = CurvedAnimation(
       parent: _controller,
       curve: const Interval(0.32, 0.76, curve: Curves.easeOut),
@@ -66,7 +65,6 @@ class _SignInScreenState extends State<SignInScreen>
             curve: const Interval(0.32, 0.80, curve: Curves.easeOutCubic),
           ),
         );
-
     _ctaFade = CurvedAnimation(
       parent: _controller,
       curve: const Interval(0.48, 1.0, curve: Curves.easeOut),
@@ -183,8 +181,7 @@ class _SignInScreenState extends State<SignInScreen>
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        'A quiet ledger for spending, balances and upcoming bills. '
-                        'Start locally right away, and sync effortlessly when you sign in.',
+                        'A quiet ledger for spending, balances and upcoming bills. Start locally right away, and sync effortlessly when you sign in.',
                         style: TextStyle(
                           fontSize: 14,
                           height: 1.52,
@@ -222,11 +219,6 @@ class _PreviewPlate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    const cardTealDark = Color(0xFF083A33);
-    const cardTealLight = Color(0xFF10544A);
-    const mintAccent = Color(0xFF83C7AC);
-    const creamText = Color(0xFFF7EFE0);
-
     return Container(
       decoration: BoxDecoration(
         color: s.surfaceContainerLowest,
@@ -234,7 +226,7 @@ class _PreviewPlate extends StatelessWidget {
         border: Border.all(color: s.outlineVariant.withValues(alpha: 0.85)),
         boxShadow: [
           BoxShadow(
-            color: cardTealDark.withValues(alpha: 0.08),
+            color: Palette.tealDark.withValues(alpha: 0.08),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -248,14 +240,13 @@ class _PreviewPlate extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top rich balance banner
           Container(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [cardTealLight, cardTealDark],
+                colors: [Palette.tealLight, Palette.tealDark],
               ),
               borderRadius: BorderRadius.vertical(top: Radius.circular(21)),
             ),
@@ -271,7 +262,7 @@ class _PreviewPlate extends StatelessWidget {
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.3,
-                          color: creamText.withValues(alpha: 0.72),
+                          color: Palette.creamText.withValues(alpha: 0.72),
                         ),
                       ),
                     ),
@@ -281,10 +272,10 @@ class _PreviewPlate extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: mintAccent.withValues(alpha: 0.16),
+                        color: Palette.mintAccent.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
-                          color: mintAccent.withValues(alpha: 0.30),
+                          color: Palette.mintAccent.withValues(alpha: 0.30),
                         ),
                       ),
                       child: const Text(
@@ -292,7 +283,7 @@ class _PreviewPlate extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
-                          color: mintAccent,
+                          color: Palette.mintAccent,
                         ),
                       ),
                     ),
@@ -308,15 +299,13 @@ class _PreviewPlate extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     letterSpacing: -1.1,
                     height: 1.05,
-                    color: creamText,
+                    color: Palette.creamText,
                     fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
             ),
           ),
-
-          // Recent activity rows
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             child: Column(
@@ -353,7 +342,6 @@ class _Row extends StatelessWidget {
     required this.amount,
     required this.isCredit,
   });
-
   final IconData icon;
   final String title;
   final String meta;

@@ -2,18 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../state/expense_store.dart';
+import '../theme/palette.dart';
 import '../widgets/ambient_background.dart';
 import '../widgets/home_widget_sheet.dart';
 import '../widgets/spendora_brand.dart';
 
-const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
-const Color _kCreamText = Color(0xFFF7EFE0);
-const Color _kAmber = Color(0xFFD9822B);
-
-/// First-run walkthrough. Shown once by SessionGate before HomeScreen,
-/// replayable from Settings. Five steps, live widget preview on the last.
 class WalkthroughScreen extends StatefulWidget {
   const WalkthroughScreen({
     super.key,
@@ -97,8 +90,6 @@ class _WalkthroughScreenState extends State<WalkthroughScreen> {
     ];
 
     return PopScope(
-      // Pushed route (Settings replay): back closes it normally.
-      // First-run gate: back steps through pages instead of exiting.
       canPop: canPopRoute,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _index > 0) _go(_index - 1);
@@ -195,8 +186,8 @@ class _WalkthroughScreenState extends State<WalkthroughScreen> {
                                     ? _finish
                                     : () => _go(_index + 1)),
                           style: FilledButton.styleFrom(
-                            backgroundColor: _kTealDark,
-                            foregroundColor: _kCreamText,
+                            backgroundColor: Palette.tealDark,
+                            foregroundColor: Palette.creamText,
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(15),
@@ -208,7 +199,7 @@ class _WalkthroughScreenState extends State<WalkthroughScreen> {
                                   height: 18,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2.2,
-                                    color: _kCreamText,
+                                    color: Palette.creamText,
                                   ),
                                 )
                               : AnimatedSwitcher(
@@ -241,7 +232,7 @@ class _WalkthroughScreenState extends State<WalkthroughScreen> {
                                             ? Icons.check_rounded
                                             : Icons.arrow_forward_rounded,
                                         size: 17,
-                                        color: _kMintAccent,
+                                        color: Palette.mintAccent,
                                       ),
                                     ],
                                   ),
@@ -315,7 +306,9 @@ class _Dots extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(4),
                   gradient: i == index
-                      ? const LinearGradient(colors: [_kTealLight, _kTealDark])
+                      ? const LinearGradient(
+                          colors: [Palette.tealLight, Palette.tealDark],
+                        )
                       : null,
                   color: i == index ? null : s.outlineVariant,
                 ),
@@ -326,8 +319,6 @@ class _Dots extends StatelessWidget {
     );
   }
 }
-
-// ---------- Shared page scaffolding ----------
 
 class _PageShell extends StatelessWidget {
   const _PageShell({
@@ -368,7 +359,7 @@ class _PageShell extends StatelessWidget {
                         height: 3,
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [_kTealLight, _kMintAccent],
+                            colors: [Palette.tealLight, Palette.mintAccent],
                           ),
                           borderRadius: BorderRadius.circular(2),
                         ),
@@ -380,7 +371,7 @@ class _PageShell extends StatelessWidget {
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.4,
-                          color: _kTealLight,
+                          color: Palette.tealLight,
                         ),
                       ),
                     ],
@@ -463,8 +454,6 @@ class _Stagger extends StatelessWidget {
   }
 }
 
-// ---------- Page 1 · Welcome ----------
-
 class _WelcomePage extends StatefulWidget {
   const _WelcomePage({required this.active});
   final bool active;
@@ -519,9 +508,7 @@ class _WelcomePageState extends State<_WelcomePage>
       eyebrow: '01 · WELCOME',
       title: 'Every rupee,\naccounted for.',
       copy:
-          'A quiet ledger for spending, balances and bills. Private by '
-          'default — your data lives on this device until you choose '
-          'to sync.',
+          'A quiet ledger for spending, balances and bills. Private by default — your data lives on this device until you choose to sync.',
       illustration: SizedBox(
         width: 230,
         height: 230,
@@ -535,8 +522,8 @@ class _WelcomePageState extends State<_WelcomePage>
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    _kMintAccent.withValues(alpha: 0.20),
-                    _kMintAccent.withValues(alpha: 0.0),
+                    Palette.mintAccent.withValues(alpha: 0.20),
+                    Palette.mintAccent.withValues(alpha: 0.0),
                   ],
                 ),
               ),
@@ -576,7 +563,7 @@ class _WelcomePageState extends State<_WelcomePage>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(p.$1, size: 15, color: _kTealLight),
+                  Icon(p.$1, size: 15, color: Palette.tealLight),
                   const SizedBox(width: 6),
                   Text(
                     p.$2,
@@ -594,8 +581,6 @@ class _WelcomePageState extends State<_WelcomePage>
     );
   }
 }
-
-// ---------- Page 2 · Record ----------
 
 class _RecordPage extends StatefulWidget {
   const _RecordPage({required this.active});
@@ -675,8 +660,7 @@ class _RecordPageState extends State<_RecordPage>
       eyebrow: '02 · RECORD',
       title: 'Log it in one tap.',
       copy:
-          'Spent, received or moved between accounts — amount, category, '
-          'done. Every balance updates the instant you save.',
+          'Spent, received or moved between accounts — amount, category, done. Every balance updates the instant you save.',
       illustration: AnimatedBuilder(
         animation: _loop,
         builder: (context, _) {
@@ -702,7 +686,9 @@ class _RecordPageState extends State<_RecordPage>
                           curve: Curves.easeOutCubic,
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(
-                            color: idx == i ? _kTealDark : Colors.transparent,
+                            color: idx == i
+                                ? Palette.tealDark
+                                : Colors.transparent,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
@@ -712,7 +698,7 @@ class _RecordPageState extends State<_RecordPage>
                                 _segments[i].$1,
                                 size: 13,
                                 color: idx == i
-                                    ? _kMintAccent
+                                    ? Palette.mintAccent
                                     : s.onSurfaceVariant,
                               ),
                               const SizedBox(width: 5),
@@ -722,7 +708,7 @@ class _RecordPageState extends State<_RecordPage>
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
                                   color: idx == i
-                                      ? _kCreamText
+                                      ? Palette.creamText
                                       : s.onSurfaceVariant,
                                 ),
                               ),
@@ -752,14 +738,16 @@ class _RecordPageState extends State<_RecordPage>
                         borderRadius: BorderRadius.circular(15),
                         border: Border.all(
                           color: idx == i
-                              ? _kMintAccent.withValues(alpha: 0.75)
+                              ? Palette.mintAccent.withValues(alpha: 0.75)
                               : s.outlineVariant.withValues(alpha: 0.8),
                           width: idx == i ? 1.4 : 1,
                         ),
                         boxShadow: idx == i
                             ? [
                                 BoxShadow(
-                                  color: _kTealDark.withValues(alpha: 0.10),
+                                  color: Palette.tealDark.withValues(
+                                    alpha: 0.10,
+                                  ),
                                   blurRadius: 12,
                                   offset: const Offset(0, 4),
                                 ),
@@ -773,14 +761,14 @@ class _RecordPageState extends State<_RecordPage>
                             height: 34,
                             decoration: BoxDecoration(
                               color: _tiles[i].$5
-                                  ? _kMintAccent.withValues(alpha: 0.24)
-                                  : _kTealDark.withValues(alpha: 0.08),
+                                  ? Palette.mintAccent.withValues(alpha: 0.24)
+                                  : Palette.tealDark.withValues(alpha: 0.08),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Icon(
                               _tiles[i].$1,
                               size: 16,
-                              color: _kTealDark,
+                              color: Palette.tealDark,
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -811,7 +799,9 @@ class _RecordPageState extends State<_RecordPage>
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
-                              color: _tiles[i].$5 ? _kTealLight : s.onSurface,
+                              color: _tiles[i].$5
+                                  ? Palette.tealLight
+                                  : s.onSurface,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
                               ],
@@ -825,7 +815,7 @@ class _RecordPageState extends State<_RecordPage>
                               child: Icon(
                                 Icons.check_circle_rounded,
                                 size: 16,
-                                color: _kTealLight,
+                                color: Palette.tealLight,
                               ),
                             ),
                           ),
@@ -847,7 +837,7 @@ class _RecordPageState extends State<_RecordPage>
         ),
         child: Row(
           children: [
-            const Icon(Icons.bolt_rounded, size: 16, color: _kTealLight),
+            const Icon(Icons.bolt_rounded, size: 16, color: Palette.tealLight),
             const SizedBox(width: 9),
             Expanded(
               child: Text(
@@ -861,8 +851,6 @@ class _RecordPageState extends State<_RecordPage>
     );
   }
 }
-
-// ---------- Page 3 · Plan ----------
 
 class _PlanPage extends StatefulWidget {
   const _PlanPage({required this.active});
@@ -887,9 +875,7 @@ class _PlanPageState extends State<_PlanPage>
   @override
   void didUpdateWidget(covariant _PlanPage old) {
     super.didUpdateWidget(old);
-    if (widget.active && !old.active && _intro.value < 1) {
-      _intro.forward();
-    }
+    if (widget.active && !old.active && _intro.value < 1) _intro.forward();
   }
 
   @override
@@ -906,8 +892,7 @@ class _PlanPageState extends State<_PlanPage>
       eyebrow: '03 · PLAN',
       title: 'See the month before\nit happens.',
       copy:
-          'Set category budgets, plan upcoming bills and get a quiet '
-          'nudge before anything is due. Reminders never leave your phone.',
+          'Set category budgets, plan upcoming bills and get a quiet nudge before anything is due. Reminders never leave your phone.',
       illustration: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -962,7 +947,7 @@ class _PlanPageState extends State<_PlanPage>
                   detail: '₹3,200 of ₹5,000',
                   pct: 0.64,
                   pctLabel: '64%',
-                  tint: _kTealLight,
+                  tint: Palette.tealLight,
                 ),
                 _BudgetDemoRow(
                   active: widget.active,
@@ -971,7 +956,7 @@ class _PlanPageState extends State<_PlanPage>
                   detail: '₹4,100 of ₹5,000',
                   pct: 0.82,
                   pctLabel: '82%',
-                  tint: _kAmber,
+                  tint: const Color(0xFFD9822B),
                 ),
                 _BudgetDemoRow(
                   active: widget.active,
@@ -993,10 +978,12 @@ class _PlanPageState extends State<_PlanPage>
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [_kTealLight, _kTealDark],
+                colors: [Palette.tealLight, Palette.tealDark],
               ),
               borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: _kMintAccent.withValues(alpha: 0.28)),
+              border: Border.all(
+                color: Palette.mintAccent.withValues(alpha: 0.28),
+              ),
             ),
             child: Row(
               children: [
@@ -1004,13 +991,13 @@ class _PlanPageState extends State<_PlanPage>
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: _kMintAccent.withValues(alpha: 0.16),
+                    color: Palette.mintAccent.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(9),
                   ),
                   child: const Icon(
                     Icons.event_available_rounded,
                     size: 16,
-                    color: _kMintAccent,
+                    color: Palette.mintAccent,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1023,7 +1010,7 @@ class _PlanPageState extends State<_PlanPage>
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: _kCreamText,
+                          color: Palette.creamText,
                         ),
                       ),
                       Text(
@@ -1040,7 +1027,7 @@ class _PlanPageState extends State<_PlanPage>
                 const Icon(
                   Icons.notifications_active_rounded,
                   size: 17,
-                  color: _kMintAccent,
+                  color: Palette.mintAccent,
                 ),
               ],
             ),
@@ -1153,8 +1140,6 @@ class _BudgetDemoRow extends StatelessWidget {
   }
 }
 
-// ---------- Page 4 · Autopilot ----------
-
 class _AutoPage extends StatefulWidget {
   const _AutoPage({required this.active});
   final bool active;
@@ -1214,9 +1199,7 @@ class _AutoPageState extends State<_AutoPage> with TickerProviderStateMixin {
       eyebrow: '04 · AUTOPILOT',
       title: 'Put the boring parts\non autopilot.',
       copy:
-          'Add rent, salary or an EMI once. Spendora posts it on schedule '
-          '— and if you miss a day, it catches up with the correct '
-          'past dates.',
+          'Add rent, salary or an EMI once. Spendora posts it on schedule — and if you miss a day, it catches up with the correct past dates.',
       illustration: AnimatedBuilder(
         animation: _spin,
         builder: (context, _) {
@@ -1239,7 +1222,7 @@ class _AutoPageState extends State<_AutoPage> with TickerProviderStateMixin {
                       child: const Icon(
                         Icons.autorenew_rounded,
                         size: 19,
-                        color: _kTealLight,
+                        color: Palette.tealLight,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1259,7 +1242,7 @@ class _AutoPageState extends State<_AutoPage> with TickerProviderStateMixin {
                         vertical: 2.5,
                       ),
                       decoration: BoxDecoration(
-                        color: _kMintAccent.withValues(alpha: 0.22),
+                        color: Palette.mintAccent.withValues(alpha: 0.22),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: const Text(
@@ -1268,7 +1251,7 @@ class _AutoPageState extends State<_AutoPage> with TickerProviderStateMixin {
                           fontSize: 9,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.8,
-                          color: _kTealDark,
+                          color: Palette.tealDark,
                         ),
                       ),
                     ),
@@ -1286,13 +1269,13 @@ class _AutoPageState extends State<_AutoPage> with TickerProviderStateMixin {
                           width: 32,
                           height: 32,
                           decoration: BoxDecoration(
-                            color: _kTealDark.withValues(alpha: 0.07),
+                            color: Palette.tealDark.withValues(alpha: 0.07),
                             borderRadius: BorderRadius.circular(9),
                           ),
                           child: Icon(
                             _rules[i].$1,
                             size: 16,
-                            color: _kTealDark,
+                            color: Palette.tealDark,
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -1336,7 +1319,7 @@ class _AutoPageState extends State<_AutoPage> with TickerProviderStateMixin {
                           ),
                           decoration: BoxDecoration(
                             color: postedIdx == i
-                                ? _kMintAccent.withValues(alpha: 0.26)
+                                ? Palette.mintAccent.withValues(alpha: 0.26)
                                 : s.surfaceContainerLow,
                             borderRadius: BorderRadius.circular(999),
                           ),
@@ -1346,7 +1329,7 @@ class _AutoPageState extends State<_AutoPage> with TickerProviderStateMixin {
                               fontSize: 9.5,
                               fontWeight: FontWeight.w700,
                               color: postedIdx == i
-                                  ? _kTealDark
+                                  ? Palette.tealDark
                                   : s.onSurfaceVariant,
                             ),
                           ),
@@ -1362,8 +1345,6 @@ class _AutoPageState extends State<_AutoPage> with TickerProviderStateMixin {
     );
   }
 }
-
-// ---------- Page 5 · Home screen widget ----------
 
 class _WidgetPage extends StatefulWidget {
   const _WidgetPage({required this.active, required this.store});
@@ -1389,9 +1370,7 @@ class _WidgetPageState extends State<_WidgetPage>
   @override
   void didUpdateWidget(covariant _WidgetPage old) {
     super.didUpdateWidget(old);
-    if (widget.active && !old.active && _intro.value < 1) {
-      _intro.forward();
-    }
+    if (widget.active && !old.active && _intro.value < 1) _intro.forward();
   }
 
   @override
@@ -1407,8 +1386,7 @@ class _WidgetPageState extends State<_WidgetPage>
       eyebrow: '05 · HOME SCREEN',
       title: 'Your balance, one\nglance away.',
       copy:
-          'Pin Spendora to your home screen: live balance, this month’s '
-          'spend and one-tap entry — without opening the app.',
+          'Pin Spendora to your home screen: live balance, this month’s spend and one-tap entry — without opening the app.',
       illustration: SpendoraWidgetPreview(store: widget.store),
       footnote: WidgetPinPanel(store: widget.store, compact: true),
     );
