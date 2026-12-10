@@ -6,9 +6,6 @@ import '../state/expense_store.dart';
 import '../utils/format.dart';
 import '../theme/palette.dart';
 
-
-
-
 class CategoryDonut extends StatelessWidget {
   const CategoryDonut({
     super.key,
@@ -164,4 +161,3 @@ class _DonutPainter extends CustomPainter {
       old.track != track ||
       old.ringGlow != ringGlow;
 }
-

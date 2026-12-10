@@ -2,10 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/palette.dart';
 
-
-
-
-
 /// Row of PIN slots. Filled slots pop in; [error] tints the whole row.
 class PinDots extends StatelessWidget {
   const PinDots({
@@ -177,7 +173,9 @@ class _DigitKeyState extends State<_DigitKey> {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Palette.tealDark.withValues(alpha: _down ? 0.04 : 0.07),
+                  color: Palette.tealDark.withValues(
+                    alpha: _down ? 0.04 : 0.07,
+                  ),
                   blurRadius: _down ? 4 : 10,
                   offset: Offset(0, _down ? 1 : 3),
                 ),
@@ -260,7 +258,9 @@ class _IconKeyState extends State<_IconKey> {
                   : null,
               color: widget.accent ? null : Colors.transparent,
               border: widget.accent
-                  ? Border.all(color: Palette.mintAccent.withValues(alpha: 0.35))
+                  ? Border.all(
+                      color: Palette.mintAccent.withValues(alpha: 0.35),
+                    )
                   : null,
             ),
             child: Icon(
@@ -298,4 +298,3 @@ class ShakeOn extends StatelessWidget {
     );
   }
 }
-

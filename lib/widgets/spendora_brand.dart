@@ -561,4 +561,3 @@ class SpendoraIconPainter extends CustomPainter {
         oldDelegate.twinkle != twinkle;
   }
 }
-

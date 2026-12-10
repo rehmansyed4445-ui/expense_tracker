@@ -8,11 +8,6 @@ import 'micro_motion.dart';
 import 'quick_add.dart';
 import '../theme/palette.dart';
 
-
-
-
-
-
 Future<void> openAddActions(BuildContext context, ExpenseStore store) {
   HapticFeedback.lightImpact();
   return showAppSheet<void>(
@@ -373,7 +368,9 @@ class _BentoActionCardState extends State<_BentoActionCard> {
                       child: Icon(
                         widget.icon,
                         size: 20,
-                        color: isFeatured ? Palette.mintAccent : Palette.tealLight,
+                        color: isFeatured
+                            ? Palette.mintAccent
+                            : Palette.tealLight,
                       ),
                     ),
                   ),
@@ -634,7 +631,9 @@ class _OnboardingHeroCardState extends State<_OnboardingHeroCard> {
               colors: [Palette.tealLight, Palette.tealDark],
             ),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Palette.mintAccent.withValues(alpha: 0.28)),
+            border: Border.all(
+              color: Palette.mintAccent.withValues(alpha: 0.28),
+            ),
             boxShadow: [
               BoxShadow(
                 color: Palette.tealDark.withValues(alpha: 0.18),
@@ -705,4 +704,3 @@ class _OnboardingHeroCardState extends State<_OnboardingHeroCard> {
     );
   }
 }
-

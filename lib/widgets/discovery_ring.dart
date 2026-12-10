@@ -10,11 +10,6 @@ import '../services/discovery_service.dart';
 import 'ui.dart';
 import '../theme/palette.dart';
 
-
-
-
-
-
 /// Overlay host for the whole app.
 final GlobalKey<NavigatorState> spendoraNavigatorKey =
     GlobalKey<NavigatorState>();
@@ -312,7 +307,9 @@ class _DiscoveryButtonState extends State<DiscoveryButton>
                       height: 36,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: complete ? Palette.tealDark : s.surfaceContainerLowest,
+                        color: complete
+                            ? Palette.tealDark
+                            : s.surfaceContainerLowest,
                         border: Border.all(
                           color: complete
                               ? Palette.mintAccent.withValues(alpha: 0.45)
@@ -676,8 +673,9 @@ class _NudgeLayerState extends State<_NudgeLayer>
             onTap: () => DiscoveryNudge.dismiss(),
             child: AnimatedBuilder(
               animation: fade,
-              builder: (context, _) =>
-                  ColoredBox(color: Palette.ink.withValues(alpha: 0.10 * fade.value)),
+              builder: (context, _) => ColoredBox(
+                color: Palette.ink.withValues(alpha: 0.10 * fade.value),
+              ),
             ),
           ),
         ),
@@ -1278,7 +1276,11 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
                     color: Palette.ink,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(e.milestone.icon, size: 19, color: Palette.creamText),
+                  child: Icon(
+                    e.milestone.icon,
+                    size: 19,
+                    color: Palette.creamText,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -1375,4 +1377,3 @@ class _CelebrationBannerState extends State<_CelebrationBanner>
     );
   }
 }
-

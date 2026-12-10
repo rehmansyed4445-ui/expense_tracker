@@ -9,11 +9,6 @@ import 'spendora_brand.dart';
 import 'ui.dart';
 import '../theme/palette.dart';
 
-
-
-
-
-
 bool get _onAndroid =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
@@ -151,7 +146,9 @@ class SpendoraWidgetPreview extends StatelessWidget {
               colors: [Palette.tealLight, Palette.tealDark],
             ),
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Palette.mintAccent.withValues(alpha: 0.28)),
+            border: Border.all(
+              color: Palette.mintAccent.withValues(alpha: 0.28),
+            ),
             boxShadow: [
               BoxShadow(
                 color: Palette.tealDark.withValues(alpha: 0.18),
@@ -234,7 +231,10 @@ class SpendoraWidgetPreview extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              Container(height: 1, color: Palette.creamText.withValues(alpha: 0.14)),
+              Container(
+                height: 1,
+                color: Palette.creamText.withValues(alpha: 0.14),
+              ),
               const SizedBox(height: 12),
               const Row(
                 children: [
@@ -648,4 +648,3 @@ class _StepRow extends StatelessWidget {
     );
   }
 }
-

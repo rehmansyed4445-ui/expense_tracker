@@ -52,7 +52,9 @@ class _BootAppState extends State<BootApp> {
   }
 
   void _startInit() {
-    setState(() => _initFuture = _initialize());
+    setState(() {
+      _initFuture = _initialize();
+    });
   }
 
   void _onStoreForNotifications() {

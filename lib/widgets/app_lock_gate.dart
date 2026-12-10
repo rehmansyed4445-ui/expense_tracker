@@ -6,11 +6,6 @@ import '../screens/lock_screen.dart';
 import 'spendora_brand.dart';
 import '../theme/palette.dart';
 
-
-
-
-
-
 /// Wraps the whole app. Keeps the underlying tree alive (state, sync and
 /// scroll positions survive a lock) but never paints it while locked or
 /// while the app is in the switcher.
@@ -117,4 +112,3 @@ class _PrivacyCover extends StatelessWidget {
     );
   }
 }
-

@@ -17,6 +17,8 @@ import '../widgets/ui.dart';
 import 'recurring_screen.dart';
 import 'walkthrough_screen.dart';
 
+import 'showcase_screen.dart';
+
 Future<void> openSettings(
   BuildContext context,
   ExpenseStore store,
@@ -302,6 +304,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onTap: () => openDiscovery(context),
                 );
               },
+            ),
+            _tile(
+              icon: Icons.movie_filter_rounded,
+              title: 'Cinematic Showcase',
+              subtitle: 'A premium 3D tour of the whole app',
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const ShowcaseScreen())),
             ),
             _tile(
               icon: Icons.slideshow_rounded,

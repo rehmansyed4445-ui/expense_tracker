@@ -8,8 +8,6 @@ class Account {
 
   final String id;
   final String name;
-
-  /// Balance before any transactions were logged.
   final int startingPaise;
   final String styleKey;
 
@@ -20,13 +18,21 @@ class Account {
     'styleKey': styleKey,
   };
 
-  /// Never throws: unknown or missing values fall back to safe defaults.
   factory Account.fromJson(Map<String, dynamic> json) => Account(
     id: (json['id'] ?? '').toString(),
     name: (json['name'] ?? 'Account').toString(),
     startingPaise: _toInt(json['startingPaise']),
     styleKey: (json['styleKey'] ?? 'bank').toString(),
   );
+
+  Account copyWith({String? name, int? startingPaise, String? styleKey}) {
+    return Account(
+      id: id,
+      name: name ?? this.name,
+      startingPaise: startingPaise ?? this.startingPaise,
+      styleKey: styleKey ?? this.styleKey,
+    );
+  }
 
   static int _toInt(Object? v) =>
       v is num ? v.round() : int.tryParse('$v') ?? 0;

@@ -6,11 +6,6 @@ import 'app_surfaces.dart';
 import 'pin_pad.dart';
 import '../theme/palette.dart';
 
-
-
-
-
-
 Future<void> showAppLockSheet(BuildContext context) {
   HapticFeedback.lightImpact();
   return showAppSheet<void>(
@@ -748,4 +743,3 @@ class _PinVerifySheetState extends State<PinVerifySheet>
     );
   }
 }
-

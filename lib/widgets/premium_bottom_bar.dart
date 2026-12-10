@@ -2,11 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/palette.dart';
 
-
-
-
-
-
 const _kBarHeight = 62.0;
 const _kActionSize = 56.0;
 const _kGap = 10.0;
@@ -270,7 +265,11 @@ class _SegmentButtonState extends State<_SegmentButton> {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final active = widget.activeness > 0.5;
-    final fg = Color.lerp(s.onSurfaceVariant, Palette.creamText, widget.activeness)!;
+    final fg = Color.lerp(
+      s.onSurfaceVariant,
+      Palette.creamText,
+      widget.activeness,
+    )!;
     final iconColor = Color.lerp(
       s.onSurfaceVariant,
       Palette.mintAccent,
@@ -570,4 +569,3 @@ class _PrimaryAddButtonState extends State<_PrimaryAddButton>
     );
   }
 }
-

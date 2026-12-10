@@ -25,10 +25,6 @@ const kUnit = 64.0;
 const Color _kBellAccent = Color(0xFF1C1B18);
 const Color _kBellOnAccent = Color(0xFFF7EFE0);
 
-
-
-
-
 class _TactileMotion extends StatefulWidget {
   const _TactileMotion({
     required this.child,
@@ -433,7 +429,9 @@ class BalancePlate extends StatelessWidget {
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 1.2,
-                                    color: Palette.creamText.withValues(alpha: 0.78),
+                                    color: Palette.creamText.withValues(
+                                      alpha: 0.78,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -676,7 +674,9 @@ class AccountRail extends StatelessWidget {
             child: Icon(
               Icons.dashboard_outlined,
               size: 16,
-              color: focusId == null ? Palette.mintAccent : s.onPrimaryContainer,
+              color: focusId == null
+                  ? Palette.mintAccent
+                  : s.onPrimaryContainer,
             ),
           ),
         ),
@@ -1232,4 +1232,3 @@ class HomeBody extends StatelessWidget {
     );
   }
 }
-

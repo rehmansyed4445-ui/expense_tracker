@@ -7,6 +7,8 @@ import '../widgets/ambient_background.dart';
 import '../widgets/home_widget_sheet.dart';
 import '../widgets/spendora_brand.dart';
 
+/// First-run walkthrough. Shown once by SessionGate before HomeScreen,
+/// replayable from Settings. Five steps, live widget preview on the last.
 class WalkthroughScreen extends StatefulWidget {
   const WalkthroughScreen({
     super.key,
@@ -86,7 +88,7 @@ class _WalkthroughScreenState extends State<WalkthroughScreen> {
       _RecordPage(active: _index == 1),
       _PlanPage(active: _index == 2),
       _AutoPage(active: _index == 3),
-      _WidgetPage(active: _index == 4, store: widget.store),
+      _PrivacyPage(active: _index == 4),
     ];
 
     return PopScope(
@@ -320,6 +322,8 @@ class _Dots extends StatelessWidget {
   }
 }
 
+// ---------- Shared page scaffolding ----------
+
 class _PageShell extends StatelessWidget {
   const _PageShell({
     required this.eyebrow,
@@ -454,6 +458,8 @@ class _Stagger extends StatelessWidget {
   }
 }
 
+// ---------- Page 1 · Welcome (New Theme Tech) ----------
+
 class _WelcomePage extends StatefulWidget {
   const _WelcomePage({required this.active});
   final bool active;
@@ -503,27 +509,34 @@ class _WelcomePageState extends State<_WelcomePage>
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return _PageShell(
       intro: _intro,
-      eyebrow: '01 · WELCOME',
-      title: 'Every rupee,\naccounted for.',
+      eyebrow: '01 · REDISCOVER SPENDORA',
+      title: 'A fresh look.\nBuilt for you.',
       copy:
-          'A quiet ledger for spending, balances and bills. Private by default — your data lives on this device until you choose to sync.',
+          'We rebuilt the core from the ground up. Experience blazing-fast '
+          'performance, beautiful new dark mode support, and rock-solid data safety.',
       illustration: SizedBox(
         width: 230,
         height: 230,
         child: Stack(
           alignment: Alignment.center,
           children: [
-            Container(
+            // Animated radial background based on theme
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 600),
               width: 230,
               height: 230,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    Palette.mintAccent.withValues(alpha: 0.20),
-                    Palette.mintAccent.withValues(alpha: 0.0),
+                    (isDark ? Colors.white : Palette.mintAccent).withValues(
+                      alpha: 0.15,
+                    ),
+                    Colors.transparent,
                   ],
                 ),
               ),
@@ -549,9 +562,9 @@ class _WelcomePageState extends State<_WelcomePage>
         runSpacing: 8,
         children: [
           for (final p in const [
-            (Icons.edit_note_rounded, 'Track'),
-            (Icons.track_changes_rounded, 'Plan'),
-            (Icons.trending_up_rounded, 'Grow'),
+            (Icons.dark_mode_rounded, 'Dark Mode'),
+            (Icons.speed_rounded, 'Optimized'),
+            (Icons.auto_awesome_rounded, 'Refined'),
           ])
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -581,6 +594,8 @@ class _WelcomePageState extends State<_WelcomePage>
     );
   }
 }
+
+// ---------- Page 2 · Record ----------
 
 class _RecordPage extends StatefulWidget {
   const _RecordPage({required this.active});
@@ -660,7 +675,8 @@ class _RecordPageState extends State<_RecordPage>
       eyebrow: '02 · RECORD',
       title: 'Log it in one tap.',
       copy:
-          'Spent, received or moved between accounts — amount, category, done. Every balance updates the instant you save.',
+          'Spent, received or moved between accounts — amount, category, '
+          'done. Every balance updates instantly thanks to our new SQLite optimizations.',
       illustration: AnimatedBuilder(
         animation: _loop,
         builder: (context, _) {
@@ -852,6 +868,8 @@ class _RecordPageState extends State<_RecordPage>
   }
 }
 
+// ---------- Page 3 · Plan ----------
+
 class _PlanPage extends StatefulWidget {
   const _PlanPage({required this.active});
   final bool active;
@@ -875,7 +893,9 @@ class _PlanPageState extends State<_PlanPage>
   @override
   void didUpdateWidget(covariant _PlanPage old) {
     super.didUpdateWidget(old);
-    if (widget.active && !old.active && _intro.value < 1) _intro.forward();
+    if (widget.active && !old.active && _intro.value < 1) {
+      _intro.forward();
+    }
   }
 
   @override
@@ -892,7 +912,8 @@ class _PlanPageState extends State<_PlanPage>
       eyebrow: '03 · PLAN',
       title: 'See the month before\nit happens.',
       copy:
-          'Set category budgets, plan upcoming bills and get a quiet nudge before anything is due. Reminders never leave your phone.',
+          'Set category budgets, plan upcoming bills and get a quiet '
+          'nudge before anything is due. Reminders never leave your phone.',
       illustration: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1140,6 +1161,8 @@ class _BudgetDemoRow extends StatelessWidget {
   }
 }
 
+// ---------- Page 4 · Autopilot ----------
+
 class _AutoPage extends StatefulWidget {
   const _AutoPage({required this.active});
   final bool active;
@@ -1199,7 +1222,9 @@ class _AutoPageState extends State<_AutoPage> with TickerProviderStateMixin {
       eyebrow: '04 · AUTOPILOT',
       title: 'Put the boring parts\non autopilot.',
       copy:
-          'Add rent, salary or an EMI once. Spendora posts it on schedule — and if you miss a day, it catches up with the correct past dates.',
+          'Add rent, salary or an EMI once. Spendora posts it on schedule '
+          '— and if you miss a day, it catches up with the correct '
+          'past dates automatically.',
       illustration: AnimatedBuilder(
         animation: _spin,
         builder: (context, _) {
@@ -1346,15 +1371,16 @@ class _AutoPageState extends State<_AutoPage> with TickerProviderStateMixin {
   }
 }
 
-class _WidgetPage extends StatefulWidget {
-  const _WidgetPage({required this.active, required this.store});
+// ---------- Page 5 · Privacy & Sync ----------
+
+class _PrivacyPage extends StatefulWidget {
+  const _PrivacyPage({required this.active});
   final bool active;
-  final ExpenseStore store;
   @override
-  State<_WidgetPage> createState() => _WidgetPageState();
+  State<_PrivacyPage> createState() => _PrivacyPageState();
 }
 
-class _WidgetPageState extends State<_WidgetPage>
+class _PrivacyPageState extends State<_PrivacyPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _intro = AnimationController(
     vsync: this,
@@ -1368,9 +1394,11 @@ class _WidgetPageState extends State<_WidgetPage>
   }
 
   @override
-  void didUpdateWidget(covariant _WidgetPage old) {
+  void didUpdateWidget(covariant _PrivacyPage old) {
     super.didUpdateWidget(old);
-    if (widget.active && !old.active && _intro.value < 1) _intro.forward();
+    if (widget.active && !old.active && _intro.value < 1) {
+      _intro.forward();
+    }
   }
 
   @override
@@ -1381,14 +1409,129 @@ class _WidgetPageState extends State<_WidgetPage>
 
   @override
   Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
     return _PageShell(
       intro: _intro,
-      eyebrow: '05 · HOME SCREEN',
-      title: 'Your balance, one\nglance away.',
+      eyebrow: '05 · PRIVACY & SYNC',
+      title: 'Your data.\nYour rules.',
       copy:
-          'Pin Spendora to your home screen: live balance, this month’s spend and one-tap entry — without opening the app.',
-      illustration: SpendoraWidgetPreview(store: widget.store),
-      footnote: WidgetPinPanel(store: widget.store, compact: true),
+          'Lock the app with your fingerprint. Export a CSV to Excel. '
+          'Or sync securely to the cloud. We never see your data without your permission.',
+      illustration: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: s.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: s.outlineVariant.withValues(alpha: 0.85),
+              ),
+            ),
+            child: Column(
+              children: [
+                _PrivacyRow(
+                  icon: Icons.fingerprint_rounded,
+                  title: 'App Lock',
+                  subtitle: 'PIN & Biometrics',
+                  accent: Palette.tealLight,
+                ),
+                const SizedBox(height: 12),
+                _PrivacyRow(
+                  icon: Icons.table_view_rounded,
+                  title: 'Data Export',
+                  subtitle: 'CSV & JSON formats',
+                  accent: s.primary,
+                ),
+                const SizedBox(height: 12),
+                _PrivacyRow(
+                  icon: Icons.cloud_done_rounded,
+                  title: 'Cloud Sync',
+                  subtitle: 'Firebase secure backup',
+                  accent: const Color(0xFFD9822B),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: s.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: s.outlineVariant),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.shield_rounded, size: 16, color: s.onSurfaceVariant),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Your PIN is never stored on disk. We only save a salted hash in the secure enclave.',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.4,
+                      color: s.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PrivacyRow extends StatelessWidget {
+  const _PrivacyRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.accent,
+  });
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Icon(icon, size: 18, color: accent),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: s.onSurface,
+                ),
+              ),
+              Text(
+                subtitle,
+                style: TextStyle(fontSize: 11, color: s.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

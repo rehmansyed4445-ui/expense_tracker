@@ -18,7 +18,7 @@ enum Category {
 }
 
 class Transaction {
-  const Transaction({
+  Transaction({
     required this.id,
     required this.title,
     required this.amountPaise,
@@ -28,24 +28,16 @@ class Transaction {
     this.accountId = '',
     this.toAccountId,
     this.customLabel,
-  });
+  }) : assert(amountPaise >= 0, 'amountPaise must be non-negative');
 
   final String id;
   final String title;
-
-  /// Stored in paise (1/100 rupee) to avoid floating-point rounding errors.
   final int amountPaise;
   final TxType type;
   final Category category;
   final DateTime date;
-
-  /// Account the money leaves (spent, transfer source) or arrives in (received).
   final String accountId;
-
-  /// Transfers only: the account receiving the money.
   final String? toAccountId;
-
-  /// Custom name when the category is Other.
   final String? customLabel;
 
   bool get isTransfer => type == TxType.transfer;
@@ -70,23 +62,51 @@ class Transaction {
     if (customLabel != null) 'customLabel': customLabel,
   };
 
-  factory Transaction.fromJson(Map<String, dynamic> json) => Transaction(
-    id: (json['id'] ?? '').toString(),
-    title: (json['title'] ?? 'Untitled').toString(),
-    amountPaise: _toInt(json['amountPaise']),
-    type: TxType.values.firstWhere(
-      (e) => e.name == json['type'],
-      orElse: () => TxType.expense,
-    ),
-    category: Category.values.firstWhere(
-      (e) => e.name == json['category'],
-      orElse: () => Category.other,
-    ),
-    date: DateTime.tryParse('${json['date']}') ?? DateTime.now(),
-    accountId: (json['accountId'] ?? '').toString(),
-    toAccountId: json['toAccountId']?.toString(),
-    customLabel: json['customLabel']?.toString(),
-  );
+  factory Transaction.fromJson(Map<String, dynamic> json) {
+    final rawAmount = _toInt(json['amountPaise']);
+    return Transaction(
+      id: (json['id'] ?? '').toString(),
+      title: (json['title'] ?? 'Untitled').toString(),
+      amountPaise: rawAmount < 0 ? 0 : rawAmount,
+      type: TxType.values.firstWhere(
+        (e) => e.name == json['type'],
+        orElse: () => TxType.expense,
+      ),
+      category: Category.values.firstWhere(
+        (e) => e.name == json['category'],
+        orElse: () => Category.other,
+      ),
+      date: DateTime.tryParse('${json['date']}') ?? DateTime.now(),
+      accountId: (json['accountId'] ?? '').toString(),
+      toAccountId: json['toAccountId']?.toString(),
+      customLabel: json['customLabel']?.toString(),
+    );
+  }
+
+  Transaction copyWith({
+    String? title,
+    int? amountPaise,
+    TxType? type,
+    Category? category,
+    DateTime? date,
+    String? accountId,
+    String? toAccountId,
+    bool clearToAccount = false,
+    String? customLabel,
+    bool clearCustomLabel = false,
+  }) {
+    return Transaction(
+      id: id,
+      title: title ?? this.title,
+      amountPaise: amountPaise ?? this.amountPaise,
+      type: type ?? this.type,
+      category: category ?? this.category,
+      date: date ?? this.date,
+      accountId: accountId ?? this.accountId,
+      toAccountId: clearToAccount ? null : (toAccountId ?? this.toAccountId),
+      customLabel: clearCustomLabel ? null : (customLabel ?? this.customLabel),
+    );
+  }
 
   static int _toInt(Object? v) =>
       v is num ? v.round() : int.tryParse('$v') ?? 0;

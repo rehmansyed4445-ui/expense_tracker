@@ -10,11 +10,6 @@ import '../widgets/pin_pad.dart';
 import '../widgets/spendora_brand.dart';
 import '../theme/palette.dart';
 
-
-
-
-
-
 class LockScreen extends StatefulWidget {
   const LockScreen({super.key, required this.store, required this.auth});
   final ExpenseStore store;
@@ -376,9 +371,13 @@ class _LockScreenState extends State<LockScreen> with TickerProviderStateMixin {
                               height: 44,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: Palette.mintAccent.withValues(alpha: 0.24),
+                                color: Palette.mintAccent.withValues(
+                                  alpha: 0.24,
+                                ),
                                 border: Border.all(
-                                  color: Palette.tealLight.withValues(alpha: 0.5),
+                                  color: Palette.tealLight.withValues(
+                                    alpha: 0.5,
+                                  ),
                                 ),
                               ),
                               child: const Icon(
@@ -472,4 +471,3 @@ class _LockScreenState extends State<LockScreen> with TickerProviderStateMixin {
     );
   }
 }
-
