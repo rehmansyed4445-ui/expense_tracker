@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import '../theme/palette.dart';
 
 /// The Spendora wallet tile, drawn as vector at any size.
 class SpendoraMark extends StatelessWidget {

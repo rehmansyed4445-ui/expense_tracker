@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../state/expense_store.dart';
 import '../theme/palette.dart';
 import '../widgets/ambient_background.dart';
-import '../widgets/home_widget_sheet.dart';
 import '../widgets/spendora_brand.dart';
 
 /// First-run walkthrough. Shown once by SessionGate before HomeScreen,

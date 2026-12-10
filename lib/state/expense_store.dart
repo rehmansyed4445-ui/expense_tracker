@@ -81,15 +81,6 @@ class ExpenseStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _writeAll() async {
-    await _storage.replaceAllData(
-      accounts: _accounts,
-      transactions: _all,
-      upcoming: _upcoming,
-      budgets: _budgets,
-    );
-  }
-
   Future<void> putBudget(String key, int paise) async {
     _budgets = Map.of(_budgets)..[key] = paise;
     await _storage.saveBudgets(_budgets); // FIXED: Only updates budgets table

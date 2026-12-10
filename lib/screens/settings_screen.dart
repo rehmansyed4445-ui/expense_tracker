@@ -6,7 +6,6 @@ import '../services/backup_service.dart';
 import '../services/discovery_service.dart';
 import '../services/notification_service.dart';
 import '../state/expense_store.dart';
-import '../theme/palette.dart';
 import '../utils/format.dart';
 import '../widgets/app_lock_sheet.dart';
 import '../widgets/app_surfaces.dart';

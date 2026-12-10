@@ -379,7 +379,6 @@ class DiscoveryNudge {
   static VoidCallback? _closeHook;
   static bool _closing = false;
   static bool _watching = false;
-  static Timer? _ticker;
   static BuildContext? _anchor;
   static DateTime _lastActivity = DateTime.now();
   static final Map<int, _PointerTrack> _pointers = {};
@@ -438,7 +437,7 @@ class DiscoveryNudge {
     _watching = true;
     load();
     WidgetsBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
-    _ticker = Timer.periodic(const Duration(seconds: 5), (_) => _tick());
+    Timer.periodic(const Duration(seconds: 5), (_) => _tick());
   }
 
   static void _onPointer(PointerEvent event) {
