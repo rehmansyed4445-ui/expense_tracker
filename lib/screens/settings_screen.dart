@@ -16,8 +16,6 @@ import '../widgets/ui.dart';
 import 'recurring_screen.dart';
 import 'walkthrough_screen.dart';
 
-import 'showcase_screen.dart';
-
 Future<void> openSettings(
   BuildContext context,
   ExpenseStore store,
@@ -233,19 +231,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
             _tile(
-              icon: Icons.send_outlined,
-              title: 'Send a test notification',
-              subtitle: 'Confirms Android is allowing this app to notify you.',
-              onTap: notes.ready
-                  ? () async {
-                      await notes.sendTest();
-                      if (context.mounted) {
-                        showAppToast(context, message: 'Test sent');
-                      }
-                    }
-                  : null,
-            ),
-            _tile(
               icon: Icons.refresh_rounded,
               title: 'Rebuild schedule',
               subtitle:
@@ -303,14 +288,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onTap: () => openDiscovery(context),
                 );
               },
-            ),
-            _tile(
-              icon: Icons.movie_filter_rounded,
-              title: 'Cinematic Showcase',
-              subtitle: 'A premium 3D tour of the whole app',
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const ShowcaseScreen())),
             ),
             _tile(
               icon: Icons.slideshow_rounded,
