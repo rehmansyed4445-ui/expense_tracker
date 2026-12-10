@@ -22,7 +22,7 @@ Future<void> main() async {
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.dark,
       statusBarBrightness: Brightness.light,
-      systemNavigationBarColor: AppInk.paper,
+      systemNavigationBarColor: Color(0xFFF6F3EC),
       systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );
@@ -42,12 +42,22 @@ class BootApp extends StatefulWidget {
 }
 
 class _BootAppState extends State<BootApp> {
-  late final Future<_AppDeps> _initFuture;
+  Future<_AppDeps>? _initFuture;
+  ExpenseStore? _notifStore;
 
   @override
   void initState() {
     super.initState();
-    _initFuture = _initialize();
+    _startInit();
+  }
+
+  void _startInit() {
+    setState(() => _initFuture = _initialize());
+  }
+
+  void _onStoreForNotifications() {
+    final s = _notifStore;
+    if (s != null) NotificationService.instance.scheduleSoon(s);
   }
 
   Future<_AppDeps> _initialize() async {
@@ -67,9 +77,18 @@ class _BootAppState extends State<BootApp> {
     await DiscoveryService.instance.init();
     DiscoveryService.instance.bind(store: store, auth: auth);
     await NotificationService.instance.init();
-    store.addListener(() => NotificationService.instance.scheduleSoon(store));
+
+    _notifStore = store;
+    store.addListener(_onStoreForNotifications);
     await NotificationService.instance.schedule(store);
+
     return _AppDeps(store: store, auth: auth);
+  }
+
+  @override
+  void dispose() {
+    _notifStore?.removeListener(_onStoreForNotifications);
+    super.dispose();
   }
 
   @override
@@ -79,7 +98,8 @@ class _BootAppState extends State<BootApp> {
       navigatorKey: spendoraNavigatorKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
-      themeMode: ThemeMode.light,
+      darkTheme: AppTheme.dark(),
+      themeMode: ThemeMode.system,
       home: FutureBuilder<_AppDeps>(
         future: _initFuture,
         builder: (context, snapshot) {
@@ -88,13 +108,26 @@ class _BootAppState extends State<BootApp> {
               body: Center(
                 child: Padding(
                   padding: const EdgeInsets.all(32),
-                  child: Text(
-                    'Spendora could not start.\n${snapshot.error}',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.error_outline_rounded, size: 42),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Spendora could not start.\n${snapshot.error}',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      FilledButton.icon(
+                        onPressed: _startInit,
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: const Text('Try again'),
+                      ),
+                    ],
                   ),
                 ),
               ),
