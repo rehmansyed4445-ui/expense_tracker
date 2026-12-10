@@ -6,6 +6,7 @@ import '../services/rules_sync.dart';
 import '../state/expense_store.dart';
 import '../widgets/spendora_brand.dart';
 import 'home_screen.dart';
+import 'walkthrough_screen.dart';
 
 enum _Gate { checking, accountSwitch, guestData, mergeChoice, welcome, ready }
 
@@ -27,6 +28,8 @@ class _SessionGateState extends State<SessionGate> {
   bool _evaluating = false;
   bool _busy = false;
   bool _returning = false;
+  // New users get the walkthrough once, before HomeScreen.
+  bool _walkthroughSeen = true;
   String? _resolvedIdentity;
   String? _owner;
   String? _ownerLabel;
@@ -68,6 +71,7 @@ class _SessionGateState extends State<SessionGate> {
       _owner = prefs.getString(_kOwner);
       _ownerLabel = prefs.getString(_kOwnerLabel);
       _seen = (prefs.getStringList(_kSeen) ?? []).toSet();
+      _walkthroughSeen = prefs.getBool(WalkthroughScreen.prefKey) ?? false;
       final lastCloud = prefs.getString(_kLastCloud);
       final hasLocal = widget.store.hasAnyData;
       final ownerSet = _owner != null && _owner!.isNotEmpty;
@@ -99,12 +103,14 @@ class _SessionGateState extends State<SessionGate> {
         setState(() => _gate = _Gate.accountSwitch);
         return;
       }
+
       if (hasLocal && widget.store.hasPendingChanges && lastCloud == uid) {
         widget.store.detachCloud();
         if (!mounted) return;
         setState(() => _gate = _Gate.mergeChoice);
         return;
       }
+
       await _syncAs(uid);
       await _remember(uid, prefs);
       _resolvedIdentity = identity;
@@ -210,6 +216,8 @@ class _SessionGateState extends State<SessionGate> {
 
   Future<void> _resolveGuest({required bool wipe}) async {
     setState(() => _busy = true);
+    final prefs = await SharedPreferences.getInstance();
+    _walkthroughSeen = prefs.getBool(WalkthroughScreen.prefKey) ?? false;
     if (wipe) {
       await widget.store.replaceAllData(
         accounts: const [],
@@ -233,6 +241,11 @@ class _SessionGateState extends State<SessionGate> {
     setState(() => _gate = _Gate.ready);
   }
 
+  void _finishWalkthrough() {
+    if (!mounted) return;
+    setState(() => _walkthroughSeen = true);
+  }
+
   @override
   Widget build(BuildContext context) {
     switch (_gate) {
@@ -244,7 +257,7 @@ class _SessionGateState extends State<SessionGate> {
           icon: Icons.switch_account_rounded,
           title: 'Different account detected',
           message:
-              'This device holds data from ${_ownerLabel ?? 'another account'}.\n'
+              'This device holds data from ${_ownerLabel ?? 'another account'}. '
               'You are signing in as ${widget.auth.email ?? 'your account'}.',
           options: [
             _Choice(
@@ -268,7 +281,7 @@ class _SessionGateState extends State<SessionGate> {
           icon: Icons.person_outline_rounded,
           title: 'You already have data here',
           message:
-              'This device holds data from ${_ownerLabel ?? 'a signed-in account'}.\n'
+              'This device holds data from ${_ownerLabel ?? 'a signed-in account'}. '
               'Guest mode keeps everything on this device only.',
           options: [
             _Choice(
@@ -293,7 +306,7 @@ class _SessionGateState extends State<SessionGate> {
           title: 'You made changes offline',
           message:
               'This device has edits that were never synced to '
-              '${widget.auth.email ?? 'your account'}.\n'
+              '${widget.auth.email ?? 'your account'}. '
               'Choose how to bring the two copies together.',
           options: [
             _Choice(
@@ -328,6 +341,12 @@ class _SessionGateState extends State<SessionGate> {
           onContinue: _finishWelcome,
         );
       case _Gate.ready:
+        if (!_walkthroughSeen) {
+          return WalkthroughScreen(
+            store: widget.store,
+            onFinished: _finishWalkthrough,
+          );
+        }
         return HomeScreen(store: widget.store, auth: widget.auth);
     }
   }

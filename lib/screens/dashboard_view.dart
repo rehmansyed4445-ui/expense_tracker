@@ -12,10 +12,8 @@ class DashboardView extends StatefulWidget {
     required this.store,
     required this.onOpenReports,
   });
-
   final ExpenseStore store;
   final VoidCallback onOpenReports;
-
   @override
   State<DashboardView> createState() => _DashboardViewState();
 }
@@ -123,7 +121,6 @@ class _DashboardViewState extends State<DashboardView> {
                 ],
               ),
             ),
-
             // 2. Scrollable area: BalancePlate scrolls away, MonthBar + TransactionsHeader pin below AccountRail
             Expanded(
               child: AppScroll(
@@ -217,13 +214,11 @@ class _DashboardViewState extends State<DashboardView> {
 
 class _PinnedMonthAndHeaderDelegate extends SliverPersistentHeaderDelegate {
   _PinnedMonthAndHeaderDelegate({required this.extent, required this.builder});
-
   final double extent;
   final Widget Function(BuildContext context, bool overlapsContent) builder;
 
   @override
   double get minExtent => extent;
-
   @override
   double get maxExtent => extent;
 
@@ -238,8 +233,12 @@ class _PinnedMonthAndHeaderDelegate extends SliverPersistentHeaderDelegate {
     );
   }
 
+  // FIX: comparing only extent kept a stale header whenever the transaction
+  // count, rail toggle or month label changed but the height did not — the
+  // pinned count badge and rail arrow froze at their old values. The builder
+  // closure captures fresh state every build; rebuilding is cheap.
   @override
   bool shouldRebuild(covariant _PinnedMonthAndHeaderDelegate oldDelegate) {
-    return oldDelegate.extent != extent;
+    return true;
   }
 }

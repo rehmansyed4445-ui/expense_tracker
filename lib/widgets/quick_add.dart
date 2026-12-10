@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import '../models/transaction.dart';
 import '../state/expense_store.dart';
 import 'account_setup_sheet.dart';
@@ -8,8 +7,6 @@ import 'add_transaction_sheet.dart';
 import 'transaction_detail_sheet.dart';
 
 const Color _kTealDark = Color(0xFF083A33);
-const Color _kTealLight = Color(0xFF10544A);
-const Color _kMintAccent = Color(0xFF83C7AC);
 
 Future<T?> _showSpringSheet<T>({
   required BuildContext context,
@@ -28,6 +25,8 @@ Future<T?> _showSpringSheet<T>({
         child: Align(
           alignment: Alignment.bottomCenter,
           child: Padding(
+            // This route owns the keyboard lift. The sheet inside must not
+            // apply it a second time.
             padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
             child: Material(
               color: Theme.of(dialogContext).colorScheme.surfaceContainerLowest,
@@ -58,7 +57,19 @@ Future<T?> _showSpringSheet<T>({
                         ),
                       ),
                     ),
-                    Flexible(child: builder(dialogContext)),
+                    Flexible(
+                      // FIX: the sheet was already lifted by viewInsets above,
+                      // and SheetFrame added viewInsets.bottom AGAIN inside its
+                      // own padding. Two keyboard heights of empty white card
+                      // covered the screen whenever a field was focused.
+                      // Stripping the bottom inset here makes this route the
+                      // single source of truth, for every sheet it hosts.
+                      child: MediaQuery.removeViewInsets(
+                        context: dialogContext,
+                        removeBottom: true,
+                        child: Builder(builder: builder),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -78,7 +89,6 @@ Future<T?> _showSpringSheet<T>({
         curve: Curves.easeOutBack,
         reverseCurve: Curves.easeInCubic,
       );
-
       return FadeTransition(
         opacity: slideCurve,
         child: SlideTransition(
@@ -120,6 +130,7 @@ Future<void> startAddFlow(
     final created = await openAccountSetup(context, store);
     if (created != true || !store.hasAccounts || !context.mounted) return;
   }
+  if (!context.mounted) return;
   _openTxSheet(context, store, type: type);
 }
 

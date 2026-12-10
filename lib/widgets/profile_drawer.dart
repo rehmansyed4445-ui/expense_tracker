@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import '../services/discovery_service.dart';
 import '../state/expense_store.dart';
 import '../services/auth_service.dart';
 import '../screens/settings_screen.dart';
 import '../screens/recurring_screen.dart';
 import '../widgets/budgets.dart';
+import '../widgets/discovery_ring.dart';
+import '../widgets/home_widget_sheet.dart';
 
 class ProfileDrawer extends StatelessWidget {
   const ProfileDrawer({
@@ -19,7 +22,6 @@ class ProfileDrawer extends StatelessWidget {
   final BuildContext hostContext;
   final VoidCallback onOpenReports;
 
-  // Spendora brand palette
   static const Color _tealDark = Color(0xFF083A33);
   static const Color _tealLight = Color(0xFF10544A);
   static const Color _mintAccent = Color(0xFF83C7AC);
@@ -33,9 +35,7 @@ class ProfileDrawer extends StatelessWidget {
       Navigator.of(drawerContext).maybePop();
     }
     Future.delayed(const Duration(milliseconds: 220), () {
-      if (hostContext.mounted) {
-        action();
-      }
+      if (hostContext.mounted) action();
     });
   }
 
@@ -83,7 +83,6 @@ class ProfileDrawer extends StatelessWidget {
         );
       },
     );
-
     if (confirmed == true && drawerContext.mounted) {
       _closeAndRun(drawerContext, () => auth.signOut());
     }
@@ -93,7 +92,6 @@ class ProfileDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-
     return Drawer(
       width: 304,
       backgroundColor: scheme.surface,
@@ -122,16 +120,15 @@ class ProfileDrawer extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. Rich Branded Account Card
                   _ProfileHeaderCard(
                     displayName: displayName,
                     subtitle: subtitle,
                     initials: isGuest ? null : _initials(displayName),
                     isGuest: isGuest,
                   ),
-
-                  const SizedBox(height: 22),
-
+                  const SizedBox(height: 12),
+                  const DiscoveryCard(),
+                  const SizedBox(height: 18),
                   Padding(
                     padding: const EdgeInsets.only(left: 10, bottom: 8),
                     child: Text(
@@ -144,21 +141,26 @@ class ProfileDrawer extends StatelessWidget {
                       ),
                     ),
                   ),
-
                   _NavTile(
                     icon: Icons.pie_chart_rounded,
                     title: 'Reports',
                     subtitle: 'Category & cashflow breakdown',
-                    onTap: () => _closeAndRun(context, onOpenReports),
+                    onTap: () {
+                      DiscoveryService.instance.mark('reports');
+                      _closeAndRun(context, onOpenReports);
+                    },
                   ),
                   _NavTile(
                     icon: Icons.track_changes_rounded,
                     title: 'Budgets',
                     subtitle: 'Monthly spending limits',
-                    onTap: () => _closeAndRun(
-                      context,
-                      () => showBudgetSheet(hostContext, store),
-                    ),
+                    onTap: () {
+                      DiscoveryService.instance.mark('budgets');
+                      _closeAndRun(
+                        context,
+                        () => showBudgetSheet(hostContext, store),
+                      );
+                    },
                   ),
                   _NavTile(
                     icon: Icons.autorenew_rounded,
@@ -167,12 +169,14 @@ class ProfileDrawer extends StatelessWidget {
                         ? 'Automate rent, salary & EMIs'
                         : '$activeCount active · $totalCount total',
                     trailingBadge: activeCount > 0 ? '$activeCount' : null,
-                    onTap: () => _closeAndRun(
-                      context,
-                      () => openRecurring(hostContext, store),
-                    ),
+                    onTap: () {
+                      DiscoveryService.instance.mark('recurring');
+                      _closeAndRun(
+                        context,
+                        () => openRecurring(hostContext, store),
+                      );
+                    },
                   ),
-
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -183,7 +187,6 @@ class ProfileDrawer extends StatelessWidget {
                       color: scheme.outlineVariant.withValues(alpha: 0.7),
                     ),
                   ),
-
                   Padding(
                     padding: const EdgeInsets.only(left: 10, bottom: 8),
                     child: Text(
@@ -196,7 +199,15 @@ class ProfileDrawer extends StatelessWidget {
                       ),
                     ),
                   ),
-
+                  _NavTile(
+                    icon: Icons.widgets_rounded,
+                    title: 'Home screen widget',
+                    subtitle: 'Balance & quick-add on your launcher',
+                    onTap: () => _closeAndRun(
+                      context,
+                      () => showHomeWidgetSheet(hostContext, store),
+                    ),
+                  ),
                   _NavTile(
                     icon: Icons.settings_rounded,
                     title: 'Settings',
@@ -206,10 +217,7 @@ class ProfileDrawer extends StatelessWidget {
                       () => openSettings(hostContext, store, auth),
                     ),
                   ),
-
                   const Spacer(),
-
-                  // 2. Context-Aware Footer Action
                   if (isGuest)
                     _SyncPromoCard(
                       onTap: () => _closeAndRun(context, () => auth.signOut()),
@@ -236,7 +244,6 @@ class _ProfileHeaderCard extends StatelessWidget {
     required this.initials,
     required this.isGuest,
   });
-
   final String displayName;
   final String subtitle;
   final String? initials;
@@ -266,7 +273,6 @@ class _ProfileHeaderCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              // Squircle Avatar
               Container(
                 width: 46,
                 height: 46,
@@ -295,7 +301,6 @@ class _ProfileHeaderCard extends StatelessWidget {
                       ),
               ),
               const Spacer(),
-              // Status Pill
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
@@ -369,7 +374,6 @@ class _NavTile extends StatelessWidget {
     required this.onTap,
     this.trailingBadge,
   });
-
   final IconData icon;
   final String title;
   final String subtitle;
@@ -379,7 +383,6 @@ class _NavTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Material(
@@ -474,7 +477,6 @@ class _SyncPromoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-
     return Material(
       color: scheme.primary.withValues(alpha: 0.08),
       borderRadius: BorderRadius.circular(16),
@@ -541,14 +543,12 @@ class _SyncPromoCard extends StatelessWidget {
 
 class _SignOutTile extends StatelessWidget {
   const _SignOutTile({required this.email, required this.onTap});
-
   final String email;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-
     return Material(
       color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(15),

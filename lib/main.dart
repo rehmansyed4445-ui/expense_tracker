@@ -4,12 +4,16 @@ import 'package:flutter/services.dart';
 import 'firebase_options.dart';
 import 'screens/session_gate.dart';
 import 'screens/sign_in_screen.dart';
+import 'services/app_lock_service.dart';
 import 'services/auth_service.dart';
+import 'services/discovery_service.dart';
 import 'services/notification_service.dart';
 import 'services/storage.dart';
 import 'state/expense_store.dart';
 import 'theme/app_theme.dart';
 import 'screens/splash_screen.dart';
+import 'widgets/app_lock_gate.dart';
+import 'widgets/discovery_ring.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,8 +26,6 @@ Future<void> main() async {
       systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );
-  // Only enough to draw the first frame — everything heavy now happens
-  // inside the app, in parallel with the splash animation.
   runApp(const BootApp());
 }
 
@@ -61,6 +63,9 @@ class _BootAppState extends State<BootApp> {
     await store.materializeRecurring();
     final auth = AuthService();
     await auth.initialize();
+    await AppLockService.instance.init();
+    await DiscoveryService.instance.init();
+    DiscoveryService.instance.bind(store: store, auth: auth);
     await NotificationService.instance.init();
     store.addListener(() => NotificationService.instance.scheduleSoon(store));
     await NotificationService.instance.schedule(store);
@@ -71,6 +76,7 @@ class _BootAppState extends State<BootApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Spendora - Expense Tracker',
+      navigatorKey: spendoraNavigatorKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       themeMode: ThemeMode.light,
@@ -119,12 +125,14 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.auth.addListener(_onAuthChanged);
+    DiscoveryService.instance.addListener(_onDiscovery);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     widget.auth.removeListener(_onAuthChanged);
+    DiscoveryService.instance.removeListener(_onDiscovery);
     super.dispose();
   }
 
@@ -133,15 +141,28 @@ class _ExpenseAppState extends State<ExpenseApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       widget.store.materializeRecurring();
       NotificationService.instance.scheduleSoon(widget.store);
+      DiscoveryService.instance.refreshFlags();
+      DiscoveryService.instance.syncFromStore(widget.store);
     }
+  }
+
+  void _onDiscovery() {
+    final event = DiscoveryService.instance.consumeEvent();
+    if (event == null) return;
+    if (AppLockService.instance.isLocked) return;
+    showDiscoveryCelebration(event);
   }
 
   void _onAuthChanged() => setState(() {});
 
   @override
   Widget build(BuildContext context) {
-    return widget.auth.canAccessApp
-        ? SessionGate(store: widget.store, auth: widget.auth)
-        : SignInScreen(auth: widget.auth);
+    return AppLockGate(
+      store: widget.store,
+      auth: widget.auth,
+      child: widget.auth.canAccessApp
+          ? SessionGate(store: widget.store, auth: widget.auth)
+          : SignInScreen(auth: widget.auth),
+    );
   }
 }

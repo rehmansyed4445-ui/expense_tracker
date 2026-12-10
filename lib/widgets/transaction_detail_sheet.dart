@@ -27,23 +27,15 @@ Future<void> showTransactionDetail(
 }
 
 class _TactileAction extends StatefulWidget {
-  const _TactileAction({
-    required this.child,
-    required this.onTap,
-    this.pressedScale = 0.96,
-  });
-
+  const _TactileAction({required this.child, required this.onTap});
   final Widget child;
   final VoidCallback onTap;
-  final double pressedScale;
-
   @override
   State<_TactileAction> createState() => _TactileActionState();
 }
 
 class _TactileActionState extends State<_TactileAction> {
   bool _pressed = false;
-
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -52,7 +44,7 @@ class _TactileActionState extends State<_TactileAction> {
       onTapCancel: () => setState(() => _pressed = false),
       onTap: widget.onTap,
       child: AnimatedScale(
-        scale: _pressed ? widget.pressedScale : 1.0,
+        scale: _pressed ? 0.96 : 1.0,
         duration: const Duration(milliseconds: 120),
         curve: _pressed ? Curves.easeOutCubic : Curves.easeOutBack,
         child: widget.child,

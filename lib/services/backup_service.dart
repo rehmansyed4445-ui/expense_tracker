@@ -7,6 +7,7 @@ import '../models/transaction.dart';
 import '../models/upcoming.dart';
 import '../state/expense_store.dart';
 import 'backup_writer_stub.dart' if (dart.library.io) 'backup_writer_io.dart';
+import 'discovery_service.dart';
 
 class BackupSnapshot {
   const BackupSnapshot({
@@ -77,7 +78,6 @@ class BackupSnapshot {
 }
 
 class BackupService {
-  /// Wire format version for backup files and cloud snapshots.
   static const int formatVersion = 1;
 
   BackupService(this.store);
@@ -98,8 +98,6 @@ class BackupService {
         '-${d.day.toString().padLeft(2, '0')}';
   }
 
-  /// saveFile only writes bytes on mobile. On desktop we must write the
-  /// returned path ourselves; on web the browser already downloaded it.
   Future<bool> _saveText({
     required String dialogTitle,
     required String fileName,
@@ -131,12 +129,14 @@ class BackupService {
       final text = const JsonEncoder.withIndent(
         '  ',
       ).convert(current().toJson());
-      return _saveText(
+      final ok = await _saveText(
         dialogTitle: 'Save your ledger backup',
         fileName: 'spendora-${_stamp()}.json',
         extension: 'json',
         text: text,
       );
+      if (ok) DiscoveryService.instance.mark('export');
+      return ok;
     } catch (e) {
       debugPrint('JSON export failed: $e');
       return false;
@@ -163,12 +163,14 @@ class BackupService {
           ].join(','),
         );
       }
-      return _saveText(
+      final ok = await _saveText(
         dialogTitle: 'Export transactions as CSV',
         fileName: 'spendora-${_stamp()}.csv',
         extension: 'csv',
         text: buf.toString(),
       );
+      if (ok) DiscoveryService.instance.mark('export');
+      return ok;
     } catch (e) {
       debugPrint('CSV export failed: $e');
       return false;

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:home_widget/home_widget.dart';
 import '../models/transaction.dart';
 import '../models/upcoming.dart';
+import '../services/discovery_service.dart';
 import '../state/expense_store.dart';
 import '../utils/format.dart';
 import '../widgets/add_action_sheet.dart';
@@ -30,7 +31,6 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.store, required this.auth});
   final ExpenseStore store;
   final AuthService auth;
-
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -42,12 +42,10 @@ class _HomeScreenState extends State<HomeScreen>
   final ValueNotifier<double> _pos = ValueNotifier<double>(0);
   final ValueNotifier<double> _scrollElevation = ValueNotifier<double>(0);
   late final AnimationController _loaderPulseCtrl;
-
   final Set<String> _dismissed = {};
   DateTime? _lastBackAt;
   StreamSubscription<Uri?>? _widgetClickSub;
   Uri? _pendingWidgetUri;
-
   double _dragDx = 0;
   double _dragDy = 0;
   bool _drawerOpenedThisDrag = false;
@@ -61,7 +59,19 @@ class _HomeScreenState extends State<HomeScreen>
     )..repeat(reverse: true);
     _pageCtrl.addListener(_onPage);
     widget.store.addListener(_onStoreChanged);
+    DiscoveryService.instance.navigationRequest.addListener(_onGuideRequest);
     _initHomeWidgetLinks();
+  }
+
+  void _onGuideRequest() {
+    final req = DiscoveryService.instance.navigationRequest.value;
+    if (req == null) return;
+    DiscoveryService.instance.navigationRequest.value = null;
+    if (req == DiscoveryAction.reports) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _goTo(1);
+      });
+    }
   }
 
   void _onStoreChanged() {
@@ -78,7 +88,6 @@ class _HomeScreenState extends State<HomeScreen>
       if (!mounted || uri == null) return;
       _launchWidgetFlow(uri);
     });
-
     _widgetClickSub = HomeWidget.widgetClicked.listen((uri) {
       if (!mounted || uri == null) return;
       _launchWidgetFlow(uri);
@@ -88,12 +97,10 @@ class _HomeScreenState extends State<HomeScreen>
   void _launchWidgetFlow(Uri uri) {
     final type = HomeWidgetService.typeFromUri(uri);
     if (type == null) return;
-
     if (!widget.store.isLoaded) {
       _pendingWidgetUri = uri;
       return;
     }
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       startAddFlow(context, widget.store, type);
@@ -110,6 +117,7 @@ class _HomeScreenState extends State<HomeScreen>
     _loaderPulseCtrl.dispose();
     _widgetClickSub?.cancel();
     widget.store.removeListener(_onStoreChanged);
+    DiscoveryService.instance.navigationRequest.removeListener(_onGuideRequest);
     _pageCtrl.removeListener(_onPage);
     _pageCtrl.dispose();
     _pos.dispose();
@@ -136,7 +144,6 @@ class _HomeScreenState extends State<HomeScreen>
 
   Future<void> _onBackInvoked(bool didPop) async {
     if (didPop) return;
-
     final scaffold = _scaffoldKey.currentState;
     if (scaffold != null && scaffold.isDrawerOpen) {
       scaffold.closeDrawer();
@@ -146,7 +153,6 @@ class _HomeScreenState extends State<HomeScreen>
       _goTo(0);
       return;
     }
-
     final now = DateTime.now();
     final last = _lastBackAt;
     if (last != null && now.difference(last) < const Duration(seconds: 2)) {
@@ -162,6 +168,7 @@ class _HomeScreenState extends State<HomeScreen>
   void _goTo(int i) {
     if (!_pageCtrl.hasClients) return;
     HapticFeedback.selectionClick();
+    if (i == 1) DiscoveryService.instance.mark('reports');
     _pageCtrl.animateToPage(
       i,
       duration: const Duration(milliseconds: 380),
@@ -179,24 +186,21 @@ class _HomeScreenState extends State<HomeScreen>
     return null;
   }
 
+  // FIX: budgets are keyed by category NAME. Comparing the Category enum to
+  // the String key never matched, so the over-budget badge stayed at 0.
   int _budgetsOverCount(ExpenseStore store) {
-    try {
-      final dynamic dyn = store;
-      final budgets = dyn.budgets;
-      if (budgets is Map) {
-        int over = 0;
-        for (final entry in budgets.entries) {
-          final limit = (entry.value as num?)?.toInt() ?? 0;
-          if (limit <= 0) continue;
-          final spent = store.monthTransactions
-              .where((t) => t.type == TxType.expense && t.category == entry.key)
-              .fold<int>(0, (sum, t) => sum + t.amountPaise);
-          if (spent > limit) over++;
-        }
-        return over;
-      }
-    } catch (_) {}
-    return 0;
+    final limits = store.budgets;
+    if (limits.isEmpty) return 0;
+    final spent = <String, int>{};
+    for (final t in store.monthTransactions) {
+      if (t.type != TxType.expense) continue;
+      spent[t.category.name] = (spent[t.category.name] ?? 0) + t.amountPaise;
+    }
+    var over = 0;
+    limits.forEach((key, limit) {
+      if (limit > 0 && (spent[key] ?? 0) > limit) over++;
+    });
+    return over;
   }
 
   bool _handleScroll(ScrollNotification notification) {
@@ -212,7 +216,6 @@ class _HomeScreenState extends State<HomeScreen>
   Widget build(BuildContext context) {
     final store = widget.store;
     final s = Theme.of(context).colorScheme;
-
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) {
@@ -315,6 +318,11 @@ class _HomeScreenState extends State<HomeScreen>
                             parent: AlwaysScrollableScrollPhysics(),
                           ),
                           allowImplicitScrolling: false,
+                          onPageChanged: (i) {
+                            if (i == 1) {
+                              DiscoveryService.instance.mark('reports');
+                            }
+                          },
                           children: [
                             AnimatedBuilder(
                               animation: _pos,
@@ -376,8 +384,12 @@ class _HomeScreenState extends State<HomeScreen>
                                       : _UpcomingNoticeBanner(
                                           key: ValueKey(due.id),
                                           due: due,
-                                          onView: () =>
-                                              showUpcomingSheet(context, store),
+                                          onView: () {
+                                            DiscoveryService.instance.mark(
+                                              'upcoming',
+                                            );
+                                            showUpcomingSheet(context, store);
+                                          },
                                           onClose: () => setState(
                                             () => _dismissed.add(due.id),
                                           ),
@@ -404,12 +416,18 @@ class _HomeScreenState extends State<HomeScreen>
                                                     store,
                                                     TxType.expense,
                                                   ),
-                                              onBudgets: () => showBudgetSheet(
-                                                context,
-                                                store,
-                                              ),
-                                              onRecurring: () =>
-                                                  openRecurring(context, store),
+                                              onBudgets: () {
+                                                DiscoveryService.instance.mark(
+                                                  'budgets',
+                                                );
+                                                showBudgetSheet(context, store);
+                                              },
+                                              onRecurring: () {
+                                                DiscoveryService.instance.mark(
+                                                  'recurring',
+                                                );
+                                                openRecurring(context, store);
+                                              },
                                               budgetsOver: budgetsOver,
                                               recurringCount:
                                                   activeRecurringCount,
@@ -440,11 +458,9 @@ class _UpcomingNoticeBanner extends StatefulWidget {
     required this.onView,
     required this.onClose,
   });
-
   final Upcoming due;
   final VoidCallback onView;
   final VoidCallback onClose;
-
   @override
   State<_UpcomingNoticeBanner> createState() => _UpcomingNoticeBannerState();
 }
@@ -459,7 +475,6 @@ class _UpcomingNoticeBannerState extends State<_UpcomingNoticeBanner> {
     final isOverdue = due.dueDate.isBefore(
       DateTime.now().subtract(const Duration(hours: 12)),
     );
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
       child: GestureDetector(
@@ -573,7 +588,6 @@ class _ReportsTopBar extends StatefulWidget {
   const _ReportsTopBar({required this.store, required this.onBack});
   final ExpenseStore store;
   final VoidCallback onBack;
-
   @override
   State<_ReportsTopBar> createState() => _ReportsTopBarState();
 }

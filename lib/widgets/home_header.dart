@@ -3,23 +3,26 @@ import 'package:intl/intl.dart';
 import '../state/expense_store.dart';
 import '../utils/format.dart';
 import '../screens/search_screen.dart';
+import '../services/discovery_service.dart';
 import 'account_actions.dart';
 import 'account_style_picker.dart';
 import 'accounts_sheet.dart';
 import 'app_surfaces.dart';
+import 'discovery_ring.dart';
 import 'quick_add.dart';
 import 'transaction_tile.dart';
-import 'ui.dart';
 import 'upcoming_sheet.dart';
-
 import 'spendora_brand.dart';
-
 import '../screens/notifications_screen.dart';
 import '../services/notification_service.dart';
 
 const kUnit = 64.0;
 
-// Spendora signature card accents
+/// Notification bell accent. Change this one line to recolour the icon.
+/// Ink 0xFF1C1B18 (default) · Clay 0xFF8A6A3B · Brick 0xFF8C4A38
+/// Indigo 0xFF3A5BA0 · Plum 0xFF7A4B8C · Teal 0xFF10544A
+const Color _kBellAccent = Color(0xFF1C1B18);
+const Color _kBellOnAccent = Color(0xFFF7EFE0);
 const Color _kTealDark = Color(0xFF083A33);
 const Color _kTealLight = Color(0xFF10544A);
 const Color _kMintAccent = Color(0xFF83C7AC);
@@ -32,19 +35,16 @@ class _TactileMotion extends StatefulWidget {
     this.onLongPress,
     this.pressedScale = 0.96,
   });
-
   final Widget child;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final double pressedScale;
-
   @override
   State<_TactileMotion> createState() => _TactileMotionState();
 }
 
 class _TactileMotionState extends State<_TactileMotion> {
   bool _pressed = false;
-
   @override
   Widget build(BuildContext context) {
     final active = widget.onTap != null || widget.onLongPress != null;
@@ -76,38 +76,52 @@ class HomeTopBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
       child: Row(
         children: [
-          Tooltip(
-            message: 'Menu · ${store.scopeName}',
-            child: _TactileMotion(
-              pressedScale: 0.96,
-              onTap: () => Scaffold.of(context).openDrawer(),
-              child: Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(14),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 4,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      const SpendoraMark(size: 26),
-                      const SizedBox(width: 9),
-                      SpendoraWordmark(
-                        fontSize: 23,
-                        color: s.onSurface,
-                        showLeaf: true,
-                      ),
-                    ],
+          // The brand takes everything left over after a fixed 134px control
+          // cluster, so the wordmark keeps its full size on normal phones and
+          // only scales down on genuinely narrow ones.
+          Expanded(
+            child: Tooltip(
+              message: 'Menu · ${store.scopeName}',
+              child: _TactileMotion(
+                pressedScale: 0.98,
+                onTap: () => Scaffold.of(context).openDrawer(),
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(14),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 4,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const SpendoraMark(size: 26),
+                        const SizedBox(width: 9),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: SpendoraWordmark(
+                              fontSize: 23,
+                              color: s.onSurface,
+                              showLeaf: true,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-          const Spacer(),
-          _UpcomingPill(store: store),
+          const SizedBox(width: 10),
+          // Fixed order: discovery → upcoming → notifications.
+          const DiscoveryButton(),
+          const SizedBox(width: 8),
+          _UpcomingButton(store: store),
           const SizedBox(width: 8),
           const _BellButton(),
         ],
@@ -116,8 +130,8 @@ class HomeTopBar extends StatelessWidget {
   }
 }
 
-class _UpcomingPill extends StatelessWidget {
-  const _UpcomingPill({required this.store});
+class _UpcomingButton extends StatelessWidget {
+  const _UpcomingButton({required this.store});
   final ExpenseStore store;
 
   @override
@@ -131,14 +145,139 @@ class _UpcomingPill extends StatelessWidget {
       (u) => u.dueDate.isBefore(now.subtract(const Duration(hours: 12))),
     );
     final urgent = soon.isNotEmpty;
-    final total = soon.fold<int>(0, (a, u) => a + u.amountPaise);
+    final dueTotal = soon.fold<int>(0, (a, u) => a + u.amountPaise);
+    final count = urgent ? soon.length : items.length;
 
+    final bg = !urgent
+        ? s.surfaceContainerLowest
+        : hasOverdue
+        ? s.errorContainer
+        : s.tertiaryContainer;
+    final fg = !urgent
+        ? s.onSurfaceVariant
+        : hasOverdue
+        ? s.onErrorContainer
+        : s.onTertiaryContainer;
+    final accent = hasOverdue ? s.error : s.tertiary;
+
+    final message = urgent
+        ? '${soon.first.title} · ${formatDay(soon.first.dueDate)} · '
+              '${formatRupees(dueTotal / 100)} due'
+        : items.isEmpty
+        ? 'No upcoming bills'
+        : '${items.length} upcoming · '
+              '${formatRupees(store.upcomingTotalPaise() / 100)}';
+
+    return Tooltip(
+      message: message,
+      child: _TactileMotion(
+        pressedScale: 0.90,
+        onTap: () {
+          DiscoveryService.instance.mark('upcoming');
+          showUpcomingSheet(context, store);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: bg,
+            border: Border.all(
+              color: urgent
+                  ? accent.withValues(alpha: 0.55)
+                  : s.outlineVariant.withValues(alpha: 0.85),
+            ),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              AnimatedScale(
+                scale: urgent ? 1.08 : 1.0,
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutBack,
+                child: Icon(
+                  urgent ? Icons.event_available_rounded : Icons.event_outlined,
+                  size: 19,
+                  color: fg,
+                ),
+              ),
+              Positioned(
+                right: 3,
+                top: 3,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  switchInCurve: Curves.easeOutBack,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, anim) =>
+                      ScaleTransition(scale: anim, child: child),
+                  child: count > 0
+                      ? Container(
+                          key: ValueKey<int>(count),
+                          constraints: const BoxConstraints(minWidth: 14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 3.5,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: urgent ? accent : _kTealDark,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: bg, width: 1.2),
+                          ),
+                          child: Text(
+                            count > 99 ? '99+' : '$count',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 8,
+                              height: 1.1,
+                              fontWeight: FontWeight.w800,
+                              color: urgent
+                                  ? (hasOverdue ? s.onError : s.onTertiary)
+                                  : _kMintAccent,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(key: ValueKey('upcoming_empty')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UpcomingPill extends StatelessWidget {
+  const _UpcomingPill({required this.store});
+  final ExpenseStore store;
+
+  void _open(BuildContext context) {
+    DiscoveryService.instance.mark('upcoming');
+    showUpcomingSheet(context, store);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    final items = store.upcoming;
+    final now = DateTime.now();
+    final limit = now.add(const Duration(days: 3));
+    final soon = items.where((u) => !u.dueDate.isAfter(limit)).toList();
+    final hasOverdue = soon.any(
+      (u) => u.dueDate.isBefore(now.subtract(const Duration(hours: 12))),
+    );
+    final urgent = soon.isNotEmpty;
+    final total = soon.fold<int>(0, (a, u) => a + u.amountPaise);
     final label = items.isEmpty
         ? '—'
         : urgent
         ? formatRupees(total / 100)
         : '${items.length}';
-
     final bgColor = !urgent
         ? s.surfaceContainerLowest
         : hasOverdue
@@ -159,7 +298,7 @@ class _UpcomingPill extends StatelessWidget {
           : '${items.length} upcoming bills',
       child: _TactileMotion(
         pressedScale: 0.93,
-        onTap: () => showUpcomingSheet(context, store),
+        onTap: () => _open(context),
         child: Material(
           color: bgColor,
           borderRadius: BorderRadius.circular(20),
@@ -242,42 +381,54 @@ class _BellButton extends StatelessWidget {
       builder: (context, count, _) {
         final active = count > 0;
         return Tooltip(
-          message: active ? '$count scheduled notifications' : 'Notifications',
+          message: active ? '$count scheduled reminders' : 'Reminders',
           child: _TactileMotion(
             pressedScale: 0.90,
-            onTap: () => openNotifications(context),
+            onTap: () {
+              DiscoveryService.instance.mark('reminders');
+              openNotifications(context);
+            },
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutBack,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
               width: 36,
               height: 36,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: active ? _kTealDark : s.surfaceContainerLowest,
+                color: active ? _kBellAccent : s.surfaceContainerLowest,
                 border: Border.all(
                   color: active
-                      ? _kMintAccent.withValues(alpha: 0.45)
+                      ? _kBellAccent
                       : s.outlineVariant.withValues(alpha: 0.85),
                 ),
+                boxShadow: active
+                    ? [
+                        BoxShadow(
+                          color: _kBellAccent.withValues(alpha: 0.20),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ]
+                    : null,
               ),
               child: Stack(
                 alignment: Alignment.center,
                 children: [
                   AnimatedScale(
-                    scale: active ? 1.08 : 1.0,
-                    duration: const Duration(milliseconds: 200),
+                    scale: active ? 1.06 : 1.0,
+                    duration: const Duration(milliseconds: 220),
                     curve: Curves.easeOutBack,
                     child: Icon(
                       active
                           ? Icons.notifications_rounded
                           : Icons.notifications_none_rounded,
                       size: 19,
-                      color: active ? _kMintAccent : s.onSurfaceVariant,
+                      color: active ? _kBellOnAccent : s.onSurfaceVariant,
                     ),
                   ),
                   Positioned(
-                    right: 4,
-                    top: 4,
+                    right: 3,
+                    top: 3,
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 220),
                       switchInCurve: Curves.easeOutBack,
@@ -287,28 +438,30 @@ class _BellButton extends StatelessWidget {
                       child: active
                           ? Container(
                               key: ValueKey<int>(count),
+                              constraints: const BoxConstraints(minWidth: 14),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 3.5,
                                 vertical: 1,
                               ),
-                              constraints: const BoxConstraints(minWidth: 14),
                               decoration: BoxDecoration(
-                                color: _kMintAccent,
+                                color: _kBellOnAccent,
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                  color: _kTealDark,
+                                  color: _kBellAccent,
                                   width: 1.2,
                                 ),
                               ),
                               child: Text(
                                 count > 99 ? '99+' : '$count',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 8,
                                   height: 1.1,
                                   fontWeight: FontWeight.w800,
-                                  color: _kTealDark,
-                                  fontFeatures: [FontFeature.tabularFigures()],
+                                  color: _kBellAccent,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                             )
@@ -361,7 +514,6 @@ class BalancePlate extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Rich Dark-Teal Hero Balance Header
               Container(
                 padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
                 decoration: const BoxDecoration(
@@ -485,8 +637,6 @@ class BalancePlate extends StatelessWidget {
                   ],
                 ),
               ),
-
-              // Cashflow & Upcoming Breakdown Strip
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 13),
                 child: Row(
@@ -516,7 +666,10 @@ class BalancePlate extends StatelessWidget {
                         icon: Icons.event_outlined,
                         iconColor: s.tertiary,
                         paise: store.scopeUpcomingPaise,
-                        onTap: () => showUpcomingSheet(context, store),
+                        onTap: () {
+                          DiscoveryService.instance.mark('upcoming');
+                          showUpcomingSheet(context, store);
+                        },
                       ),
                     ),
                   ],
@@ -545,7 +698,6 @@ class _Stat extends StatelessWidget {
     required this.paise,
     this.onTap,
   });
-
   final String label;
   final IconData icon;
   final Color iconColor;
@@ -626,7 +778,6 @@ class AccountRail extends StatelessWidget {
     final s = Theme.of(context).colorScheme;
     if (store.accounts.isEmpty) return const SizedBox.shrink();
     final focusId = store.focusAccount?.id;
-
     final chips = <Widget>[
       if (store.accounts.length > 1)
         _Chip(
@@ -719,7 +870,6 @@ class _Chip extends StatelessWidget {
     required this.onLongPress,
     required this.avatar,
   });
-
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -792,7 +942,6 @@ class _Chip extends StatelessWidget {
 class _AddChip extends StatelessWidget {
   const _AddChip({required this.onTap});
   final VoidCallback onTap;
-
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
@@ -974,7 +1123,6 @@ class TransactionsHeader extends StatelessWidget {
     this.railOpen = true,
     this.onToggleRail,
   });
-
   final ExpenseStore store;
   final int count;
   final bool railOpen;
@@ -984,7 +1132,6 @@ class TransactionsHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final hasFilter = store.focusAccount != null || !store.isCurrentMonth;
-
     return Row(
       children: [
         Expanded(
@@ -1094,15 +1241,17 @@ class TransactionsHeader extends StatelessWidget {
 class _SearchChip extends StatelessWidget {
   const _SearchChip({required this.store});
   final ExpenseStore store;
-
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     return _TactileMotion(
       pressedScale: 0.93,
-      onTap: () => Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => SearchScreen(store: store))),
+      onTap: () {
+        DiscoveryService.instance.mark('search');
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => SearchScreen(store: store)));
+      },
       child: Material(
         color: s.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(20),
@@ -1137,7 +1286,6 @@ class _SearchChip extends StatelessWidget {
 class WelcomePlate extends StatelessWidget {
   const WelcomePlate({super.key, required this.store});
   final ExpenseStore store;
-
   @override
   Widget build(BuildContext context) {
     return AppEmpty(
@@ -1161,7 +1309,6 @@ class WelcomePlate extends StatelessWidget {
 class HomeHeader extends StatelessWidget {
   const HomeHeader({super.key, required this.store});
   final ExpenseStore store;
-
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
@@ -1181,7 +1328,6 @@ class HomeHeader extends StatelessWidget {
 class HomeBody extends StatelessWidget {
   const HomeBody({super.key, required this.store});
   final ExpenseStore store;
-
   @override
   Widget build(BuildContext context) {
     final txs = store.monthTransactions;

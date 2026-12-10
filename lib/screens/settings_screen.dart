@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../services/app_lock_service.dart';
 import '../services/auth_service.dart';
 import '../services/backup_service.dart';
+import '../services/discovery_service.dart';
 import '../services/notification_service.dart';
 import '../state/expense_store.dart';
 import '../utils/format.dart';
+import '../widgets/app_lock_sheet.dart';
 import '../widgets/app_surfaces.dart';
+import 'discovery_screen.dart';
+import '../widgets/home_widget_sheet.dart';
 import '../widgets/spendora_brand.dart';
 import '../widgets/ui.dart';
 import 'recurring_screen.dart';
+import 'walkthrough_screen.dart';
 
 Future<void> openSettings(
   BuildContext context,
@@ -26,7 +32,6 @@ class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.store, required this.auth});
   final ExpenseStore store;
   final AuthService auth;
-
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
@@ -107,7 +112,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
               subtitle: 'Replaces ledger data with a .json backup.',
               onTap: () => _restore(context),
             ),
-
+            const SizedBox(height: 22),
+            _section(theme, 'Security'),
+            ListenableBuilder(
+              listenable: AppLockService.instance,
+              builder: (context, _) {
+                final lock = AppLockService.instance;
+                return _tile(
+                  icon: lock.isEnabled
+                      ? Icons.lock_rounded
+                      : Icons.lock_outline_rounded,
+                  title: 'App lock',
+                  subtitle: lock.isEnabled
+                      ? '${lock.pinLength}-digit PIN'
+                            '${lock.biometricReady ? ' + biometrics' : ''}'
+                            ' · ${lock.graceLabel.toLowerCase()}'
+                      : 'Protect Spendora with a PIN & biometrics',
+                  onTap: () => showAppLockSheet(context),
+                );
+              },
+            ),
             const SizedBox(height: 22),
             _section(theme, 'Automation'),
             ListenableBuilder(
@@ -122,11 +146,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ? 'Add rent, salary, EMI or subscriptions once'
                       : '$active active · $total rule${total == 1 ? '' : 's'}'
                             '${auth.isGuest ? ' · on this device only' : ' · synced'}',
-                  onTap: () => openRecurring(context, store),
+                  onTap: () {
+                    DiscoveryService.instance.mark('recurring');
+                    openRecurring(context, store);
+                  },
                 );
               },
             ),
-
+            const SizedBox(height: 22),
+            _section(theme, 'Home screen'),
+            _tile(
+              icon: Icons.widgets_outlined,
+              title: 'Spendora widget',
+              subtitle: 'Pin live balance & quick-add to your home screen',
+              onTap: () => showHomeWidgetSheet(context, store),
+            ),
             const SizedBox(height: 22),
             _section(theme, 'Notifications'),
             Container(
@@ -224,7 +258,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     }
                   : null,
             ),
-
             if (!auth.isGuest) ...[
               const SizedBox(height: 22),
               _section(theme, 'Cloud'),
@@ -254,7 +287,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
               ),
             ],
-
+            const SizedBox(height: 22),
+            _section(theme, 'Guide'),
+            ListenableBuilder(
+              listenable: DiscoveryService.instance,
+              builder: (context, _) {
+                final d = DiscoveryService.instance;
+                return _tile(
+                  icon: Icons.explore_rounded,
+                  title: 'Discover Spendora',
+                  subtitle:
+                      '${d.completed} of ${d.total} discovered · ${d.level}',
+                  onTap: () => openDiscovery(context),
+                );
+              },
+            ),
+            _tile(
+              icon: Icons.slideshow_rounded,
+              title: 'Replay the walkthrough',
+              subtitle: 'Five quick steps through everything Spendora does',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (c) => WalkthroughScreen(
+                    store: store,
+                    onFinished: () {
+                      DiscoveryService.instance.mark('tour');
+                      Navigator.of(c).pop();
+                    },
+                  ),
+                ),
+              ),
+            ),
             const SizedBox(height: 22),
             _section(theme, 'About'),
             Container(
@@ -336,7 +399,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       showAppToast(context, message: 'That file is not a valid backup');
       return;
     }
-
     final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (c) => AppDialogShell(
@@ -407,7 +469,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
-
     if (confirmed != true || !context.mounted) return;
     await widget.store.replaceAllData(
       accounts: snapshot.accounts,
@@ -418,6 +479,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await widget.store.replaceRecurring(snapshot.recurring);
     await widget.store.materializeRecurring();
     await NotificationService.instance.schedule(widget.store);
+    DiscoveryService.instance.mark('restore');
+    DiscoveryService.instance.syncFromStore(widget.store);
     if (context.mounted) showAppToast(context, message: 'Backup restored');
   }
 
